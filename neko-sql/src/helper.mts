@@ -1,7 +1,7 @@
-import { createRequire } from 'module';
+import { createRequire } from 'node:module';
 
-// When bundled to CJS, tsup will handle import.meta.url appropriately
-const req = createRequire(import.meta.url);
+// In the CJS build import.meta.url is undefined, so fall back to __filename there.
+const req = createRequire(typeof __filename !== 'undefined' ? __filename : import.meta.url);
 
 export function loadPackage(name: string) {
   try {

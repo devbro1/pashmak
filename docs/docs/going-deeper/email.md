@@ -60,7 +60,7 @@ await mailer().send(mail);
 
 Pashmak comes with built-in support for the following email providers:
 
-- SMTP: Uses nodemailer with SMTP transport.
+- SMTP: Uses nodemailer (v10+) with SMTP transport.
 - SES: Uses AWS SES service.
 - SendGrid: Uses SendGrid service.
 - Mailgun: Uses Mailgun service.

@@ -11,4 +11,8 @@ router
   })
   .addMiddleware([]);
 
+router.addRoute(["GET", "HEAD"], "/api/v1/meow", async (req: any, res: any) => {
+  return "meow meow!";
+});
+
 router.addController(HelloController);

@@ -34,8 +34,8 @@ npm install @devbro/neko-mailer
 Depending on your email provider, install the appropriate package:
 
 ```bash
-# SMTP (built-in with nodemailer)
-npm install nodemailer
+# SMTP / ProtonMail Bridge (requires nodemailer v10+)
+npm install nodemailer@^10
 
 # SendGrid
 npm install @sendgrid/mail
@@ -861,9 +861,7 @@ async function sendBulkEmails(recipients: string[]) {
         to: email,
         subject: "Newsletter",
         template: "newsletter",
-        data: {
-          /* ... */
-        },
+        data: {/* ... */},
       }),
     ),
   );
@@ -1004,9 +1002,7 @@ const smtp = new SMTPProvider({
 import { delay } from "@devbro/neko-helper";
 
 for (const recipient of recipients) {
-  await mailer.send({
-    /* ... */
-  });
+  await mailer.send({/* ... */});
   await delay(100); // 100ms between emails
 }
 ```

@@ -50,7 +50,8 @@ export class Router {
 
   addRouter(path: string, router: Router) {
     for (const route of router.routes) {
-      const path2 = urlJoin('/', path, route.path);
+      // normalize: ensure single leading slash and collapse duplicate slashes
+      const path2 = `/${urlJoin(path, route.path)}`.replace(/\/{2,}/g, '/');
       this.addRoute(route.methods, path2, route.handler)
         .addMiddleware(router.getMiddlewares())
         .addMiddleware(route.getMiddlewares())
