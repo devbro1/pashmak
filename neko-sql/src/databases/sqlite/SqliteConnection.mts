@@ -1,11 +1,16 @@
 import { EventManager } from '@devbro/neko-helper';
-import type Database from 'better-sqlite3';
 import * as fs from 'fs';
 import { Connection as ConnectionAbs, type connection_events } from '../../Connection.mjs';
 import { loadPackage } from '../../helper.mjs';
 import { Query } from '../../Query.mjs';
 import { Schema } from '../../Schema.mjs';
 import type { CompiledSql } from '../../types.mjs';
+import {
+  BunSqliteAdapter,
+  isBunRuntime,
+  type SqliteDriver,
+  type SqliteDriverDatabase,
+} from './BunSqliteAdapter.mjs';
 import { SqliteQueryGrammar } from './SqliteQueryGrammar.mjs';
 import { SqliteSchemaGrammar } from './SqliteSchemaGrammar.mjs';
 
@@ -28,7 +33,8 @@ export interface SqliteConfig {
 /**
  * SQLite database connection implementation
  *
- * Provides a connection to SQLite databases using better-sqlite3.
+ * Provides a connection to SQLite databases. On Node.js it uses better-sqlite3; on Bun it uses
+ * the built-in `bun:sqlite` driver (better-sqlite3 does not run on Bun).
  * Supports transactions, queries, schema operations, and database management.
  */
 export class SqliteConnection extends ConnectionAbs {
@@ -46,7 +52,7 @@ export class SqliteConnection extends ConnectionAbs {
     return this.eventManager.emit(event, ...args);
   }
 
-  connection: Database.Database | undefined;
+  connection: SqliteDriverDatabase | undefined;
   private config: SqliteConfig;
 
   /** Default configuration values for SQLite connections */
@@ -59,12 +65,20 @@ export class SqliteConnection extends ConnectionAbs {
   constructor(params: SqliteConfig) {
     super();
     if (!SqliteConnection.sqlite) {
-      SqliteConnection.sqlite = loadPackage('better-sqlite3');
+      SqliteConnection.sqlite = SqliteConnection.resolveDriver();
     }
     this.config = { ...SqliteConnection.defaults, ...params } as SqliteConfig;
   }
 
-  static sqlite: typeof Database;
+  /** SQLite driver constructor; resolved on first use, may be overridden (e.g. in tests). */
+  static sqlite: SqliteDriver;
+
+  /**
+   * Picks the SQLite driver for the current runtime: `bun:sqlite` on Bun, better-sqlite3 otherwise.
+   */
+  static resolveDriver(): SqliteDriver {
+    return isBunRuntime() ? BunSqliteAdapter : loadPackage('better-sqlite3');
+  }
 
   /**
    * Establishes a connection to the SQLite database
