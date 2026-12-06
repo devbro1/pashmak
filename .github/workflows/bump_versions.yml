@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
-          node-version: "24.x"
+          node-version: "latest"
           registry-url: "https://registry.npmjs.org"
       - name: bump version
         run: |
