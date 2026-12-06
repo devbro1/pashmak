@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -129,7 +129,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -165,7 +165,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -201,7 +201,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -237,7 +237,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -273,7 +273,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -309,7 +309,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -345,7 +345,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -381,7 +381,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -435,7 +435,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -486,7 +486,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -571,7 +571,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -636,7 +636,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
@@ -701,7 +701,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: "latest"
+          node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
