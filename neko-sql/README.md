@@ -109,7 +109,7 @@ const activeUsers = await conn
 await conn.disconnect();
 ```
 
-> **MySQL 8+ `caching_sha2_password`:** recent `mysql2` versions refuse to fetch the server's RSA key over a non-TLS connection (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`). Connect over TLS (`ssl` option), pass `serverPublicKey`, or — only for trusted local/dev networks — set `allowPublicKeyRetrieval: true`.
+> **MySQL 8+ `caching_sha2_password`:** recent `mysql2` versions refuse to fetch the server's RSA key over a non-TLS connection (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`). Connect over TLS (`ssl` option), pass `serverPublicKey`, or — only for trusted local/dev networks — set `allowPublicKeyRetrieval: true`. These options also apply to the temporary server connections used by `createDatabase`, `dropDatabase` and `existsDatabase`.
 
 ## Query Builder API
 
