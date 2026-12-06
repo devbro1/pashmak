@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
+      - name: Install yarn
+        run: npm install -g yarn@1
       - name: bump version
         run: |
           git fetch origin master:master
