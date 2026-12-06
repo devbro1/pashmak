@@ -37,6 +37,8 @@ function getDatabaseConnections(): [string, Connection][] {
     user: process.env.MYSQL_USER,
     password: process.env.MYSQL_PASSWORD,
     port: parseInt(process.env.MYSQL_PORT || '3306', 10),
+    // local CI container without TLS; mysql2 >= 3.2x blocks RSA key retrieval by default
+    allowPublicKeyRetrieval: true,
   };
   rc.push(['Mysql', new MysqlConnection(db_config_mysql)]);
 

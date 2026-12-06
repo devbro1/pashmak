@@ -11,6 +11,8 @@ describe('MySQL basic operations', () => {
       user: process.env.MYSQL_USER || 'root',
       password: process.env.MYSQL_PASSWORD || '',
       port: parseInt(process.env.MYSQL_PORT || '3306'),
+      // local CI container without TLS; mysql2 >= 3.2x blocks RSA key retrieval by default
+      allowPublicKeyRetrieval: true,
     };
 
     conn = new MysqlConnection(db_config);
