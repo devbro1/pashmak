@@ -78,6 +78,11 @@ const users = await conn.getQuery().table('users').whereOp('age', '>', 18).get()
 await conn.disconnect();
 ```
 
+The SQLite driver is picked based on the runtime:
+
+- **Node.js**: uses [better-sqlite3](https://www.npmjs.com/package/better-sqlite3), which you need to install (`npm install better-sqlite3`).
+- **Bun**: uses Bun's built-in `bun:sqlite` (better-sqlite3 does not run on Bun), so no extra package is needed. The `readonly`, `fileMustExist`, `timeout` and `verbose` options behave the same on both.
+
 ### MySQL
 
 ```typescript

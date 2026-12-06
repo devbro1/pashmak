@@ -5,6 +5,7 @@ sidebar_position: 1
 # Setup Database
 
 ## install drivers
+
 Pashmak uses `neko-sql` and `neko-orm` packages for database drivers. to keep the size of original package small, each database driver is peerDependency that you need to install separately based on the type of database you like to use:
 
 - Postgresql:
@@ -13,7 +14,7 @@ Pashmak uses `neko-sql` and `neko-orm` packages for database drivers. to keep th
 - Mysql
   - [mysql2](https://www.npmjs.com/package/mysql2)
 - sqlite
-  - [better-sqlite3](https://www.npmjs.com/package/better-sqlite3)
+  - [better-sqlite3](https://www.npmjs.com/package/better-sqlite3) (Node.js only; on Bun the built-in `bun:sqlite` is used automatically and nothing needs to be installed)
 
 ## Configuration
 
