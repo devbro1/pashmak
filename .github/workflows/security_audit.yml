@@ -15,15 +15,16 @@ jobs:
   dependency-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: "24.x"
-          registry-url: "https://registry.npmjs.org"
+          node-version: "26.x"
 
+      - name: Install yarn
+        run: npm install -g yarn@1
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
@@ -117,7 +118,7 @@ jobs:
         run: cat audit-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload audit artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: security-audit-report
           path: |

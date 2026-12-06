@@ -1,6 +1,6 @@
 {
   "name": "@devbro/neko-mailer",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Flexible email delivery library supporting multiple transport adapters - your messages, delivered with style",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -36,15 +36,14 @@
   },
   "devDependencies": {
     "@aws-sdk/client-ses": "^3.848.0",
-    "nodemailer": "^7.0.5",
+    "nodemailer": "^10.6.4",
     "@swc/core": "^1.12.9",
-    "@types/nodemailer": "^6.4.17",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   },
   "peerDependencies": {
     "@aws-sdk/client-ses": "^3.848.0",
-    "nodemailer": "^7.0.5"
+    "nodemailer": "^10.6.4"
   },
   "peerDependenciesMeta": {
     "@aws-sdk/client-ses": {

@@ -78,6 +78,11 @@ const users = await conn.getQuery().table('users').whereOp('age', '>', 18).get()
 await conn.disconnect();
 ```
 
+The SQLite driver is picked based on the runtime:
+
+- **Node.js**: uses [better-sqlite3](https://www.npmjs.com/package/better-sqlite3), which you need to install (`npm install better-sqlite3`; v13+ is required on Node.js 26 and later).
+- **Bun**: uses Bun's built-in `bun:sqlite` (better-sqlite3 does not run on Bun), so no extra package is needed. The `readonly`, `fileMustExist`, `timeout` and `verbose` options behave the same on both.
+
 ### MySQL
 
 ```typescript
@@ -103,6 +108,8 @@ const activeUsers = await conn
 
 await conn.disconnect();
 ```
+
+> **MySQL 8+ `caching_sha2_password`:** recent `mysql2` versions refuse to fetch the server's RSA key over a non-TLS connection (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`). Connect over TLS (`ssl` option), pass `serverPublicKey`, or — only for trusted local/dev networks — set `allowPublicKeyRetrieval: true`. These options also apply to the temporary server connections used by `createDatabase`, `dropDatabase` and `existsDatabase`.
 
 ## Query Builder API
 

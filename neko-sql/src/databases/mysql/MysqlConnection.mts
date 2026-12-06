@@ -166,14 +166,28 @@ export class MysqlConnection extends ConnectionAbs {
     return name;
   }
 
+  /**
+   * Opens a standalone connection to the MySQL server without selecting a database.
+   * Used for server-level operations (create/drop/check database). Reuses every
+   * connection option from the pool config (e.g. `ssl`, `serverPublicKey`,
+   * `allowPublicKeyRetrieval`, `socketPath`) except `database` and pool-only options.
+   */
+  protected createServerConnection(): Promise<mysql.Connection> {
+    const {
+      database: _database,
+      connectionLimit: _connectionLimit,
+      waitForConnections: _waitForConnections,
+      queueLimit: _queueLimit,
+      maxIdle: _maxIdle,
+      idleTimeout: _idleTimeout,
+      ...connectionConfig
+    } = MysqlConnection.poolConfig;
+    return MysqlConnection.mysql.createConnection(connectionConfig);
+  }
+
   async createDatabase(name: string): Promise<void> {
     if (!this.isConnected()) {
-      const tempConn = await MysqlConnection.mysql.createConnection({
-        host: MysqlConnection.poolConfig.host,
-        user: MysqlConnection.poolConfig.user,
-        password: MysqlConnection.poolConfig.password,
-        port: MysqlConnection.poolConfig.port,
-      });
+      const tempConn = await this.createServerConnection();
 
       const safeName = this.validateAndEscapeIdentifier(name);
       await tempConn.query(`CREATE DATABASE ${safeName}`);
@@ -182,12 +196,7 @@ export class MysqlConnection extends ConnectionAbs {
       return;
     }
 
-    const tempConn = await MysqlConnection.mysql.createConnection({
-      host: MysqlConnection.poolConfig.host,
-      user: MysqlConnection.poolConfig.user,
-      password: MysqlConnection.poolConfig.password,
-      port: MysqlConnection.poolConfig.port,
-    });
+    const tempConn = await this.createServerConnection();
     const safeName = this.validateAndEscapeIdentifier(name);
     await tempConn.query(`CREATE DATABASE ${safeName}`);
     await tempConn.end();
@@ -198,12 +207,7 @@ export class MysqlConnection extends ConnectionAbs {
       throw new Error('Cannot drop database while connected.');
     }
 
-    const tempConn = await MysqlConnection.mysql.createConnection({
-      host: MysqlConnection.poolConfig.host,
-      user: MysqlConnection.poolConfig.user,
-      password: MysqlConnection.poolConfig.password,
-      port: MysqlConnection.poolConfig.port,
-    });
+    const tempConn = await this.createServerConnection();
     const safeName = this.validateAndEscapeIdentifier(name);
     await tempConn.query(`DROP DATABASE ${safeName}`);
     await tempConn.end();
@@ -219,12 +223,7 @@ export class MysqlConnection extends ConnectionAbs {
 
   async existsDatabase(name: string): Promise<boolean> {
     if (!this.isConnected()) {
-      const tempConn = await MysqlConnection.mysql.createConnection({
-        host: MysqlConnection.poolConfig.host,
-        user: MysqlConnection.poolConfig.user,
-        password: MysqlConnection.poolConfig.password,
-        port: MysqlConnection.poolConfig.port,
-      });
+      const tempConn = await this.createServerConnection();
 
       const [rows] = await tempConn.query<mysql.RowDataPacket[]>(
         'SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = ?',
