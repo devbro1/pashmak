@@ -11,7 +11,7 @@ permissions:
 jobs:
   test-repo:
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-repo (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -46,7 +46,7 @@ jobs:
   test-neko-config:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-config (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -82,7 +82,7 @@ jobs:
   test-neko-context:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-context (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +118,7 @@ jobs:
   test-neko-helper:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-helper (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -154,7 +154,7 @@ jobs:
   test-neko-http:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-http (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -190,7 +190,7 @@ jobs:
   test-neko-logger:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-logger (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -226,7 +226,7 @@ jobs:
   test-neko-mailer:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-mailer (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -262,7 +262,7 @@ jobs:
   test-neko-router:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-router (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -298,7 +298,7 @@ jobs:
   test-neko-scheduler:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-scheduler (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -334,7 +334,7 @@ jobs:
   test-neko-storage:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-storage (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -370,7 +370,7 @@ jobs:
   test-pashmak:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-pashmak (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -406,7 +406,7 @@ jobs:
   test-neko-cache:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-cache (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -460,7 +460,7 @@ jobs:
   test-neko-orm:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-orm (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -511,7 +511,7 @@ jobs:
   test-neko-queue:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-queue (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -596,7 +596,7 @@ jobs:
   test-neko-sql:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-neko-sql (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:
@@ -663,7 +663,7 @@ jobs:
   test-test-app:
     needs: test-repo
     runs-on: ubuntu-latest
-    name: ${{ github.job }} (${{ matrix.runtime }})
+    name: test-test-app (${{ matrix.runtime }})
     strategy:
       fail-fast: false
       matrix:

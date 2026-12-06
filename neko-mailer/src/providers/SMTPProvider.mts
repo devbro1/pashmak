@@ -1,4 +1,4 @@
-import type nodemailer from "nodemailer";
+import type * as nodemailer from "nodemailer";
 import { loadPackage, prepareEmails } from "../helper.mjs";
 import type { Mailable } from "../Mailable.mjs";
 import type { MailerProvider } from "../MailerProvider.mjs";
