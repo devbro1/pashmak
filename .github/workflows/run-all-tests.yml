@@ -17,8 +17,8 @@ jobs:
       matrix:
         runtime: [node, bun]
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -27,13 +27,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -54,8 +54,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -64,13 +64,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -90,8 +90,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -100,13 +100,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -126,8 +126,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -136,13 +136,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -162,8 +162,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -172,13 +172,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -198,8 +198,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -208,13 +208,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -234,8 +234,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -244,13 +244,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -270,8 +270,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -280,13 +280,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -306,8 +306,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -316,13 +316,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -342,8 +342,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -352,13 +352,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -378,8 +378,8 @@ jobs:
     env:
       NODE_ENV: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -388,13 +388,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -432,8 +432,8 @@ jobs:
       REDIS_HOST: localhost
       MEMCACHE_HOST: localhost
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -442,13 +442,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -483,8 +483,8 @@ jobs:
       DB_PASSWORD: testpassword
       DB_NAME: testdb
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -493,13 +493,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -568,8 +568,8 @@ jobs:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -578,13 +578,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -633,8 +633,8 @@ jobs:
       MYSQL_PASSWORD: dbpassword
       MYSQL_DATABASE: testdb
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -643,13 +643,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
@@ -698,8 +698,8 @@ jobs:
       DB_NAME: testdb
       REDIS_HOST: localhost
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
           registry-url: "https://registry.npmjs.org"
@@ -708,13 +708,13 @@ jobs:
         with:
           bun-version: latest
       - name: Cache node_modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/node_modules
           key: node_modules-${{ matrix.runtime }}-${{ hashFiles('**/yarn.lock', '**/bun.lock') }}
       - name: Cache @devbro packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             **/dist
