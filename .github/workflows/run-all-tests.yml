@@ -21,7 +21,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -60,7 +59,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -98,7 +96,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -136,7 +133,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -174,7 +170,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -212,7 +207,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -250,7 +244,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -288,7 +281,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -326,7 +318,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -364,7 +355,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -402,7 +392,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -458,7 +447,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -511,7 +499,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -598,7 +585,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -665,7 +651,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
@@ -732,7 +717,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
-          registry-url: "https://registry.npmjs.org"
       - name: Install yarn
         run: npm install -g yarn@1
       - uses: oven-sh/setup-bun@v2
