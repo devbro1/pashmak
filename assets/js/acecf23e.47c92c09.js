@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkdocs)?globalThis.webpackChunkdocs:globalThis.webpackChunkdocs=[]).push([[1903],{1912(a){a.exports=JSON.parse('{"blogBasePath":"/pashmak/blog","blogTitle":"Blog","authorsListPath":"/pashmak/blog/authors"}')}}]);
