@@ -17,7 +17,7 @@ for documentation please check [documentations](https://devbro1.github.io/pashma
 
 ```bash
 npm install -g @devbro/pashmak
-pashmak create project --path . --git
+pashmak create project --git
 ```
 
 ### basic commands for internal developments

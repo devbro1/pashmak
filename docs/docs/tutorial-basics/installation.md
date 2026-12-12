@@ -45,7 +45,13 @@ pashmak create project
 cd /path/to/project
 ```
 
-The command prompts for the project path, executor, package manager and libraries. Run `pashmak --help` to list available commands.
+The command prompts for the project path, git, executor, package manager, linter, and the validation, database, cache, mailer, queue and storage options. Cache, queue and storage list local providers first (memory/file cache, memory/database queue, local file storage), so a new project runs without any external service. Answers can also be passed as flags:
+
+```bash
+pashmak create project --git --cache-provider memory --queue-provider database --storage-provider local
+```
+
+See [Command Line](./command_line.md#create-project) for all options. Run `pashmak --help` to list available commands.
 
 ## Install Dependencies and setup
 

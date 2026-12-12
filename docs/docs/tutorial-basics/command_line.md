@@ -43,6 +43,53 @@ pashmak start --all
 
 ---
 
+## `create project`
+
+Creates a new Pashmak project interactively.
+
+```bash
+pashmak create project [options]
+```
+
+You are prompted for the project path (must be an empty directory, leave empty for the current directory), whether to initialize git, the TypeScript executor (Bun or TSX), the package manager, the linter, and the libraries and providers listed below. Any value passed as a flag is not asked again.
+
+For cache, queue and storage the prompt lists **local** providers first. They need no external service, so a new project runs out of the box. External services are listed after them and install the client package they need.
+
+### Options
+
+| Option                        | Values                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `--git` / `--no-git`          | Initialize a git repository and create a first commit, or skip it                                   |
+| `--validation-library <name>` | `yup`, `zod`, `none`                                                                                |
+| `--database-type <name>`      | `postgresql`, `mysql`, `sqlite`                                                                     |
+| `--cache-provider <name>`     | Local: `memory`, `file`, `disabled`. External: `redis`, `memcached`                                 |
+| `--mailer-library <name>`     | `@aws-sdk/client-ses`, `nodemailer`, `none`                                                         |
+| `--queue-provider <name>`     | Local: `memory`, `database`. External: `redis`, `sqs`, `amqp`, `azure_service_bus`, `google_pubsub` |
+| `--storage-provider <name>`   | Local: `local`. External: `s3`, `gcp`, `azure`, `ftp`, `sftp`                                       |
+
+The selected providers are written to `src/config/caches.ts`, `src/config/queues.ts` and `src/config/storages.ts`.
+
+- `memory` queue: in-process, messages are lost on restart. Good for development.
+- `database` queue: stores messages in the `queue_messages` table of the default database connection. The project includes a migration for it, so run `migrate` after installing.
+- `file` cache and `local` storage keep their data under `storage/` in the project folder (git ignored).
+
+The old flags `--cache-library`, `--queue-library` and `--storage-library` still work as aliases and accept the old package names (for example `--queue-library @aws-sdk/client-sqs` selects `sqs`).
+
+### Examples
+
+```bash
+# Fully interactive
+pashmak create project
+
+# Local-only project: no external services needed
+pashmak create project --git --cache-provider memory --queue-provider database --storage-provider local
+
+# Production-style services
+pashmak create project --no-git --database-type postgresql --cache-provider redis --queue-provider sqs --storage-provider s3
+```
+
+---
+
 ## `create feature`
 
 Scaffolds a new feature folder under `src/app/features/<name>/`.
