@@ -2,6 +2,7 @@ import {
   type CacheProviderInterface,
   DisabledCacheProvider,
   FileCacheProvider,
+  MemcacheCacheProvider,
   MemoryCacheProvider,
   RedisCacheProvider,
 } from "@devbro/neko-cache";
@@ -119,6 +120,10 @@ CacheProviderFactory.register("memory", (opt) => {
 
 CacheProviderFactory.register("redis", (opt) => {
   return new RedisCacheProvider(opt);
+});
+
+CacheProviderFactory.register("memcached", (opt) => {
+  return new MemcacheCacheProvider(opt);
 });
 
 CacheProviderFactory.register("file", (opt) => {
