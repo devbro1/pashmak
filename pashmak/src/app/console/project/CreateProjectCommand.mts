@@ -179,6 +179,12 @@ export class CreateProjectCommand extends Command {
                 description: "Node package manager (default)",
               },
               {
+                name: "pnpm",
+                value: "pnpm",
+                description:
+                  "Fast, disk space efficient package manager with a shared store",
+              },
+              {
                 name: "Bun",
                 value: "bun",
                 description: "Ultra-fast package manager built into Bun",
@@ -189,7 +195,12 @@ export class CreateProjectCommand extends Command {
 
     // use executor as package manager to start a new project
     // run command to init a project with the selected executor and package manager
-    execSync(`${this.packageManager} init -y`, {
+    // pnpm init is non-interactive and does not accept -y
+    const init_command =
+      this.packageManager === "pnpm"
+        ? "pnpm init"
+        : `${this.packageManager} init -y`;
+    execSync(init_command, {
       stdio: "inherit",
       cwd: this.projectPath,
     });
@@ -506,6 +517,9 @@ export class CreateProjectCommand extends Command {
       case "yarn":
         install_command = `yarn add ${packageName}${dev ? " -D" : ""} --no-install`;
         break;
+      case "pnpm":
+        install_command = `pnpm add ${packageName}${dev ? " -D" : ""} --lockfile-only`;
+        break;
       case "npm":
         install_command = `npm install ${packageName}${dev ? " --save-dev" : ""} --package-lock-only`;
         break;
@@ -523,7 +537,9 @@ export class CreateProjectCommand extends Command {
         ? `bun install`
         : this.packageManager === "yarn"
           ? `yarn`
-          : `npm install`;
+          : this.packageManager === "pnpm"
+            ? `pnpm install`
+            : `npm install`;
 
     execSync(install_command, {
       stdio: "inherit",

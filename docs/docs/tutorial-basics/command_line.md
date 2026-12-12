@@ -51,7 +51,7 @@ Creates a new Pashmak project interactively.
 pashmak create project [options]
 ```
 
-You are prompted for the project path (must be an empty directory, leave empty for the current directory), whether to initialize git, the TypeScript executor (Bun or TSX), the package manager, the linter, and the libraries and providers listed below. Any value passed as a flag is not asked again.
+You are prompted for the project path (must be an empty directory, leave empty for the current directory), whether to initialize git, the TypeScript executor (Bun or TSX), the package manager (Yarn, npm, pnpm or Bun; the Bun executor always uses Bun), the linter, and the libraries and providers listed below. Any value passed as a flag is not asked again.
 
 For cache, queue and storage the prompt lists **local** providers first. They need no external service, so a new project runs out of the box. External services are listed after them and install the client package they need.
 
