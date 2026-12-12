@@ -36,6 +36,12 @@ npm install -g @devbro/pashmak
 pashmak create project --git
 ```
 
-The command prompts for the project path and other options. Run `pashmak --help` to list available commands.
+The command prompts for the project path and other options. For cache, queue and storage it lists local providers first (memory/file cache, memory/database queue, local file storage), so a new project needs no external service. Answers can be passed as flags, e.g.:
+
+```bash
+pashmak create project --git --cache-provider memory --queue-provider database --storage-provider local
+```
+
+Available flags: `--git`/`--no-git`, `--validation-library`, `--database-type`, `--cache-provider`, `--mailer-library`, `--queue-provider`, `--storage-provider`. Run `pashmak create project --help` for details or `pashmak --help` to list available commands.
 
 The CLI runs on Node.js by default. To run it on Bun, use `bunx --bun @devbro/pashmak create project` (or `bun --bun pashmak ...` after `bun add -g @devbro/pashmak`).

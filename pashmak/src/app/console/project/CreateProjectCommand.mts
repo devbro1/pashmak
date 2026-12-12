@@ -6,6 +6,15 @@ import { input, Separator, select } from "@inquirer/prompts";
 import { Case } from "change-case-all";
 import { Command, Option } from "clipanion";
 import handlebars from "handlebars";
+import {
+  buildProviderChoices,
+  cacheService,
+  QUEUE_MIGRATION_FILE,
+  queueService,
+  resolveProvider,
+  type ServiceDefinition,
+  storageService,
+} from "./projectOptions.mjs";
 
 export class CreateProjectCommand extends Command {
   static paths = [[`create`, `project`]];
@@ -32,8 +41,9 @@ export class CreateProjectCommand extends Command {
     description: "Database type to use (postgresql, mysql, sqlite)",
     required: false,
   });
-  cache_library = Option.String("--cache-library", {
-    description: "Cache library to use (redis, memcached, none)",
+  cache_provider = Option.String("--cache-provider,--cache-library", {
+    description:
+      "Cache provider to use (memory, file, disabled, redis, memcached)",
     required: false,
   });
   mailer_library = Option.String("--mailer-library", {
@@ -41,14 +51,13 @@ export class CreateProjectCommand extends Command {
       "Mailer library to use (@aws-sdk/client-ses, nodemailer, none)",
     required: false,
   });
-  queue_library = Option.String("--queue-library", {
+  queue_provider = Option.String("--queue-provider,--queue-library", {
     description:
-      "Queue library to use (@aws-sdk/client-sqs, @azure/service-bus, @google-cloud/pubsub, amqplib, redis, none)",
+      "Queue provider to use (memory, database, redis, sqs, amqp, azure_service_bus, google_pubsub)",
     required: false,
   });
-  storage_library = Option.String("--storage-library", {
-    description:
-      "Storage library to use (@aws-sdk/client-s3, @azure/storage-blob, @google-cloud/storage, basic-ftp, ssh2-sftp-client, none)",
+  storage_provider = Option.String("--storage-provider,--storage-library", {
+    description: "Storage provider to use (local, s3, gcp, azure, ftp, sftp)",
     required: false,
   });
   initGit = Option.Boolean("--git", {
@@ -170,6 +179,12 @@ export class CreateProjectCommand extends Command {
                 description: "Node package manager (default)",
               },
               {
+                name: "pnpm",
+                value: "pnpm",
+                description:
+                  "Fast, disk space efficient package manager with a shared store",
+              },
+              {
                 name: "Bun",
                 value: "bun",
                 description: "Ultra-fast package manager built into Bun",
@@ -180,7 +195,12 @@ export class CreateProjectCommand extends Command {
 
     // use executor as package manager to start a new project
     // run command to init a project with the selected executor and package manager
-    execSync(`${this.packageManager} init -y`, {
+    // pnpm init is non-interactive and does not accept -y
+    const init_command =
+      this.packageManager === "pnpm"
+        ? "pnpm init"
+        : `${this.packageManager} init -y`;
+    execSync(init_command, {
       stdio: "inherit",
       cwd: this.projectPath,
     });
@@ -345,43 +365,10 @@ export class CreateProjectCommand extends Command {
       );
     }
 
-    // ask for cache library to use
-    this.cache_library =
-      this.cache_library ??
-      (await select({
-        message: "Select a cache library",
-        choices: [
-          {
-            name: "Redis",
-            value: "redis",
-            description: "Redis client for Node.js",
-          },
-          {
-            name: "Memcached",
-            value: "memcached",
-            description: "Memcached client for Node.js",
-          },
-          new Separator(),
-          {
-            name: "None",
-            value: "none",
-            disabled: false,
-          },
-        ],
-      }));
-
-    if (this.cache_library === "redis") {
-      await this.addPackage("redis");
-    } else if (this.cache_library === "memcached") {
-      await this.addPackage("memcached");
-    } else if (this.cache_library === "none") {
-    } else {
-      throw new Error(
-        "unexpected cache library: " +
-          this.cache_library +
-          ". Valid options are: redis, memcached, none",
-      );
-    }
+    this.cache_provider = await this.selectProvider(
+      cacheService,
+      this.cache_provider,
+    );
 
     // ask for mailer library to use
     this.mailer_library =
@@ -422,125 +409,15 @@ export class CreateProjectCommand extends Command {
       );
     }
 
-    // ask for queue library to use
-    this.queue_library =
-      this.queue_library ??
-      (await select({
-        message: "Select a queue library",
-        choices: [
-          {
-            name: "AWS SQS",
-            value: "@aws-sdk/client-sqs",
-            description: "AWS SDK for JavaScript v3 - SQS client",
-          },
-          {
-            name: "Azure Service Bus",
-            value: "@azure/service-bus",
-            description: "Azure Service Bus client for Node.js",
-          },
-          {
-            name: "Google Cloud Pub/Sub",
-            value: "@google-cloud/pubsub",
-            description: "Google Cloud Pub/Sub client for Node.js",
-          },
-          {
-            name: "RabbitMQ (amqplib)",
-            value: "amqplib",
-            description: "AMQP 0-9-1 client for Node.js",
-          },
-          {
-            name: "Redis",
-            value: "redis",
-            description: "Redis client for Node.js",
-          },
-          new Separator(),
-          {
-            name: "None",
-            value: "none",
-            disabled: false,
-          },
-        ],
-      }));
+    this.queue_provider = await this.selectProvider(
+      queueService,
+      this.queue_provider,
+    );
 
-    if (this.queue_library === "@aws-sdk/client-sqs") {
-      await this.addPackage("@aws-sdk/client-sqs");
-    } else if (this.queue_library === "@azure/service-bus") {
-      await this.addPackage("@azure/service-bus");
-    } else if (this.queue_library === "@google-cloud/pubsub") {
-      await this.addPackage("@google-cloud/pubsub");
-    } else if (this.queue_library === "amqplib") {
-      await this.addPackage("amqplib");
-      await this.addPackage("@types/amqplib", true);
-    } else if (this.queue_library === "redis") {
-      await this.addPackage("redis");
-    } else if (this.queue_library === "none") {
-    } else {
-      throw new Error(
-        "unexpected queue library: " +
-          this.queue_library +
-          ". Valid options are: @aws-sdk/client-sqs, @azure/service-bus, @google-cloud/pubsub, amqplib, redis, none",
-      );
-    }
-
-    // ask for storage library to use
-    this.storage_library =
-      this.storage_library ??
-      (await select({
-        message: "Select a storage library",
-        choices: [
-          {
-            name: "@aws-sdk/client-s3",
-            value: "@aws-sdk/client-s3",
-            description: "AWS SDK for JavaScript v3 - S3 client",
-          },
-          {
-            name: "@azure/storage-blob",
-            value: "@azure/storage-blob",
-            description: "Azure Storage Blob client for Node.js",
-          },
-          {
-            name: "@google-cloud/storage",
-            value: "@google-cloud/storage",
-            description: "Google Cloud Storage client for Node.js",
-          },
-          {
-            name: "basic-ftp",
-            value: "basic-ftp",
-            description: "FTP client for Node.js",
-          },
-          {
-            name: "ssh2-sftp-client",
-            value: "ssh2-sftp-client",
-            description: "SFTP client for Node.js",
-          },
-          new Separator(),
-          {
-            name: "None",
-            value: "none",
-            disabled: false,
-          },
-        ],
-      }));
-
-    if (this.storage_library === "@aws-sdk/client-s3") {
-      await this.addPackage("@aws-sdk/client-s3");
-    } else if (this.storage_library === "@azure/storage-blob") {
-      await this.addPackage("@azure/storage-blob");
-    } else if (this.storage_library === "@google-cloud/storage") {
-      await this.addPackage("@google-cloud/storage");
-    } else if (this.storage_library === "basic-ftp") {
-      await this.addPackage("basic-ftp");
-    } else if (this.storage_library === "ssh2-sftp-client") {
-      await this.addPackage("ssh2-sftp-client");
-      await this.addPackage("@types/ssh2-sftp-client", true);
-    } else if (this.storage_library === "none") {
-    } else {
-      throw new Error(
-        "unexpected storage library: " +
-          this.storage_library +
-          " . Valid options are: @aws-sdk/client-s3, @azure/storage-blob, @google-cloud/storage, basic-ftp, ssh2-sftp-client, none",
-      );
-    }
+    this.storage_provider = await this.selectProvider(
+      storageService,
+      this.storage_provider,
+    );
 
     // add other packages
     await this.addPackage("@devbro/pashmak tsconfig-paths dotenv ");
@@ -548,6 +425,34 @@ export class CreateProjectCommand extends Command {
       "husky vitest supertest @types/supertest pino-pretty typescript tsx",
       true,
     );
+  }
+
+  /**
+   * Resolves the provider for a service: uses the value given on the command
+   * line when present, otherwise prompts with local providers listed first.
+   * Installs the packages the chosen provider needs.
+   *
+   * @returns the selected provider key
+   */
+  async selectProvider(
+    service: ServiceDefinition,
+    given: string | undefined,
+  ): Promise<string> {
+    const value =
+      given ??
+      (await select({
+        message: `Select a ${service.label} provider`,
+        choices: buildProviderChoices(service),
+      }));
+
+    const option = resolveProvider(service, value);
+    if (option.packages?.length) {
+      await this.addPackage(option.packages.join(" "));
+    }
+    if (option.devPackages?.length) {
+      await this.addPackage(option.devPackages.join(" "), true);
+    }
+    return option.value;
   }
 
   async setupBaseProject() {
@@ -574,7 +479,22 @@ export class CreateProjectCommand extends Command {
       package_manager: this.packageManager,
       linter: this.linter,
       database_type: this.database_type,
+      cache_provider: this.cache_provider,
+      queue_provider: this.queue_provider,
+      storage_provider: this.storage_provider,
     });
+
+    if (this.queue_provider !== "database") {
+      // the queue_messages migration is only needed by the database queue
+      await fs.rm(
+        path.join(
+          this.projectPath,
+          "src/database/migrations",
+          QUEUE_MIGRATION_FILE,
+        ),
+        { force: true },
+      );
+    }
     console.log(`Copied base project files to: ${this.projectPath}`);
 
     //modify package.json with foldername
@@ -597,6 +517,9 @@ export class CreateProjectCommand extends Command {
       case "yarn":
         install_command = `yarn add ${packageName}${dev ? " -D" : ""} --no-install`;
         break;
+      case "pnpm":
+        install_command = `pnpm add ${packageName}${dev ? " -D" : ""} --lockfile-only`;
+        break;
       case "npm":
         install_command = `npm install ${packageName}${dev ? " --save-dev" : ""} --package-lock-only`;
         break;
@@ -614,7 +537,9 @@ export class CreateProjectCommand extends Command {
         ? `bun install`
         : this.packageManager === "yarn"
           ? `yarn`
-          : `npm install`;
+          : this.packageManager === "pnpm"
+            ? `pnpm install`
+            : `npm install`;
 
     execSync(install_command, {
       stdio: "inherit",
