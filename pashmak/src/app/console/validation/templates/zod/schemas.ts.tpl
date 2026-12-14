@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 export const create{{className}}Validation = z.object({
   // TODO: define validation schema

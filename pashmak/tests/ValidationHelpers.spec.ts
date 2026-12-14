@@ -35,7 +35,7 @@ const schemas: Record<string, (helper: any) => Promise<unknown>> = {
     return yup.object({ name: yup.string().required().min(2) });
   },
   zod: async () => {
-    const { z } = await import("zod");
+    const z = await import("zod");
     return z.object({ name: z.string().min(2) });
   },
   typebox: async () => {
@@ -67,7 +67,7 @@ const schemas: Record<string, (helper: any) => Promise<unknown>> = {
  */
 const stringSchemas: Record<string, (helper: any) => Promise<unknown>> = {
   yup: async () => (await import("yup")).string().required().min(3),
-  zod: async () => (await import("zod")).z.string().min(3),
+  zod: async () => (await import("zod")).string().min(3),
   ajv: async () => ({ type: "string", minLength: 3 }),
   typebox: async () => (await import("typebox")).Type.String({ minLength: 3 }),
   valibot: async () => {
@@ -93,7 +93,7 @@ const pageSchemas: Record<string, (helper: any) => Promise<unknown>> = {
     return yup.object({ page: yup.number().required() });
   },
   zod: async () => {
-    const { z } = await import("zod");
+    const z = await import("zod");
     return z.object({ page: z.coerce.number() });
   },
   valibot: async () => {

@@ -153,12 +153,12 @@ describe("create project validation templates", () => {
     },
   );
 
-  test("zod helper imports z and ZodError and returns the whole error tree", async () => {
+  test("zod helper imports zod as a namespace and returns the whole error tree", async () => {
     const helper = await renderValidationTemplate(
       resolveValidationLibrary("zod"),
       "helper.ts",
     );
-    expect(helper).toContain('import { z, ZodError } from "zod";');
+    expect(helper).toContain('import * as z from "zod";');
     expect(helper).toContain("return z.treeifyError(err);");
   });
 
@@ -341,7 +341,7 @@ describe("generators use the project validation library", () => {
     vi.mocked(select).mockResolvedValueOnce("zod");
     const out = await createFeature([]);
     expect(select).toHaveBeenCalledTimes(1);
-    expect(out).toContain('import { z } from "zod";');
+    expect(out).toContain('import * as z from "zod";');
   });
 
   test.each(libraries.map((l) => [l.value, l]))(

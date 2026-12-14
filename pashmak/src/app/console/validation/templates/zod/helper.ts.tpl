@@ -5,7 +5,7 @@ import {
   type Request,
   type RequestPart,
 } from "@devbro/pashmak/router";
-import { z, ZodError } from "zod";
+import * as z from "zod";
 
 /** A Zod schema, or a function returning one (built per request). */
 export type ValidationSchema = z.ZodType<any> | (() => z.ZodType<any>);
@@ -41,7 +41,7 @@ export function ValidatedRequest(
  * @returns the `z.treeifyError()` tree, or undefined when `err` is not a ZodError
  */
 export function formatValidationError(err: unknown): unknown {
-  if (!(err instanceof ZodError)) {
+  if (!(err instanceof z.ZodError)) {
     return undefined;
   }
   return z.treeifyError(err);
