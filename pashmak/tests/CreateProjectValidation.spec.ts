@@ -246,8 +246,9 @@ describe("generators use the project validation library", () => {
       expect(out.includes("export const createBookValidation")).toBe(
         library.hasHelper,
       );
-      for (const spec of library.packages ?? []) {
-        expect(out).toContain(`from "${packageName(spec)}"`);
+      // schemas import the main package of the library
+      if (library.packages?.length) {
+        expect(out).toContain(`from "${packageName(library.packages[0])}"`);
       }
     },
   );

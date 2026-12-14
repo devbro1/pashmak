@@ -10,6 +10,7 @@ import { cli } from "../../../facades.mjs";
 import {
   chooseValidationLibrary,
   renderValidationTemplate,
+  validationLibraryKeys,
 } from "../validation/validationLibraries.mjs";
 
 export class CreateFeatureCommand extends Command {
@@ -74,8 +75,7 @@ export class CreateFeatureCommand extends Command {
   });
 
   validationLibrary = Option.String("--validation-library", {
-    description:
-      "Validation library used by --validations (yup, zod, none). Detected from package.json when omitted",
+    description: `Validation library used by --validations (${validationLibraryKeys()}). Detected from package.json when omitted`,
     required: false,
   });
 

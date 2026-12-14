@@ -60,7 +60,7 @@ For cache, queue and storage the prompt lists **local** providers first. They ne
 | Option                        | Values                                                                                              |
 | ----------------------------- | --------------------------------------------------------------------------------------------------- |
 | `--git` / `--no-git`          | Initialize a git repository and create a first commit, or skip it                                   |
-| `--validation-library <name>` | `yup`, `zod`, `none`                                                                                |
+| `--validation-library <name>` | `yup`, `zod`, `ajv`, `none`                                                                         |
 | `--database-type <name>`      | `postgresql`, `mysql`, `sqlite`                                                                     |
 | `--cache-provider <name>`     | Local: `memory`, `file`, `disabled`. External: `redis`, `memcached`                                 |
 | `--mailer-library <name>`     | `@aws-sdk/client-ses`, `nodemailer`, `none`                                                         |
@@ -104,19 +104,19 @@ If `FeatureName` is omitted you will be prompted to enter it. If no flags are pr
 
 ### Options
 
-| Option                        | Description                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `--all`                       | Generate all feature files                                                                    |
-| `--controller`                | Create a controller                                                                           |
-| `--service`                   | Create a service                                                                              |
-| `--repository`                | Create a repository                                                                           |
-| `--model`                     | Create a model                                                                                |
-| `--query-scopes`              | Create query scopes                                                                           |
-| `--validations`               | Create controller validations                                                                 |
-| `--validation-library <name>` | Library for `--validations` (`yup`, `zod`, `none`). Detected from `package.json` when omitted |
-| `--queue`                     | Create a queue handler                                                                        |
-| `--cron`                      | Create a cron job                                                                             |
-| `--migration`                 | Create a database migration file                                                              |
+| Option                        | Description                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `--all`                       | Generate all feature files                                                                           |
+| `--controller`                | Create a controller                                                                                  |
+| `--service`                   | Create a service                                                                                     |
+| `--repository`                | Create a repository                                                                                  |
+| `--model`                     | Create a model                                                                                       |
+| `--query-scopes`              | Create query scopes                                                                                  |
+| `--validations`               | Create controller validations                                                                        |
+| `--validation-library <name>` | Library for `--validations` (`yup`, `zod`, `ajv`, `none`). Detected from `package.json` when omitted |
+| `--queue`                     | Create a queue handler                                                                               |
+| `--cron`                      | Create a cron job                                                                                    |
+| `--migration`                 | Create a database migration file                                                                     |
 
 ### Generated files
 

@@ -122,6 +122,8 @@
   "license": "MIT",
   "devDependencies": {
     "@swc/core": "^1.12.9",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
     "globby": "^14.1.0",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.3",
