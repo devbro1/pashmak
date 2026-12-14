@@ -33,6 +33,9 @@ export type ValidationLibrary = ProviderOption & {
 /** Value used when the project has no validation library. */
 export const NO_VALIDATION = "none";
 
+/** Value of the generic helper, where the project writes its own validation. */
+export const GENERIC_VALIDATION = "generic";
+
 const libraries: ValidationLibrary[] = [
   {
     value: "yup",
@@ -75,6 +78,14 @@ const libraries: ValidationLibrary[] = [
     local: true,
     hasHelper: true,
     packages: ["valibot"],
+  },
+  {
+    value: GENERIC_VALIDATION,
+    name: "Generic (write your own)",
+    description:
+      "Installs nothing; adds a ValidatedRequest template to fill in with your own validation",
+    local: true,
+    hasHelper: true,
   },
   {
     value: NO_VALIDATION,
@@ -127,27 +138,34 @@ export function packageName(spec: string): string {
 /**
  * Finds the validation library a project uses from its `package.json`:
  * the first library whose main package (the first in its `packages`) is
- * listed as a dependency.
+ * listed as a dependency. A project with none of them but with a
+ * `src/helpers/validation.ts` helper uses the generic helper.
  *
  * @param rootDir - project root folder
- * @returns the library key, or `none` when no library is found
+ * @returns the library key: a library, `generic`, or `none`
  */
 export async function detectValidationLibrary(
   rootDir: string,
 ): Promise<string> {
-  let pkg: Record<string, Record<string, string> | undefined>;
+  let deps: Record<string, string> = {};
   try {
-    pkg = JSON.parse(
+    const pkg = JSON.parse(
       await fs.readFile(path.join(rootDir, "package.json"), "utf-8"),
     );
-  } catch {
-    return NO_VALIDATION;
-  }
-  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  } catch {}
+
   const found = libraries.find(
     (l) => l.packages?.length && packageName(l.packages[0]) in deps,
   );
-  return found?.value ?? NO_VALIDATION;
+  if (found) return found.value;
+
+  const helper = path.join(rootDir, "src", "helpers", "validation.ts");
+  const hasHelper = await fs.stat(helper).then(
+    () => true,
+    () => false,
+  );
+  return hasHelper ? GENERIC_VALIDATION : NO_VALIDATION;
 }
 
 /**
