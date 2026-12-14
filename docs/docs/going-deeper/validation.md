@@ -149,7 +149,7 @@ async update(@ValidatedRequest(validationFunc) data: any) {
 
 ## Error Handling
 
-When validation fails, it is expected that an error is thrown. You can catch these errors in your httpServer error handler:
+When validation fails, it is expected that an error is thrown. You can catch these errors in your httpServer error handler. Import the error classes of the library you use (`import { z, ZodError } from "zod";` and/or `import * as yup from "yup";`). The Zod handler uses `z.treeifyError()`, which needs Zod 4; new projects install `zod@^4`.
 
 ```ts
 // src/initialize.ts
@@ -162,9 +162,10 @@ httpServer().setErrorHandler(async (err: Error, req: any, res: any) => {
     return;
   } else if (err instanceof ZodError) {
     res.writeHead(422, { "Content-Type": "application/json" });
-    const { errors } = z.treeifyError(err);
+    // full error tree: { errors: [...], properties: { field: { errors: [...] } } }
+    const errors = z.treeifyError(err);
 
-    res.write(JSON.stringify({ message: "validation error", errors: errors }));
+    res.write(JSON.stringify({ message: "validation error", errors }));
     logger().warn({ msg: "ZodError: " + err.message, err });
     return;
   } else if (err instanceof yup.ValidationError) {

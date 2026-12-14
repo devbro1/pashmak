@@ -312,11 +312,11 @@ export class CreateProjectCommand extends Command {
       }));
 
     // run commands to install the selected validation library
-    if (
-      this.validation_library === "yup" ||
-      this.validation_library === "zod"
-    ) {
-      await this.addPackage(this.validation_library);
+    if (this.validation_library === "yup") {
+      await this.addPackage("yup");
+    } else if (this.validation_library === "zod") {
+      // z.treeifyError() used by the generated error handler needs zod 4
+      await this.addPackage("zod@^4");
     } else if (this.validation_library === "none") {
     } else {
       throw new Error(
