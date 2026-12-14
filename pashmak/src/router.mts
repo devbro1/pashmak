@@ -39,6 +39,10 @@ export type RequestPart = "body" | "params" | "query" | "headers" | "cookies";
  * Parses a `Cookie` request header into an object. Values are URI decoded
  * when possible; the first value wins when a cookie name repeats.
  *
+ * Security: cookies named like a property of a plain object (`__proto__`,
+ * `constructor`, `toString`, ...) are ignored on purpose, so a client cannot
+ * change the prototype of the result or replace its built-in methods.
+ *
  * @param header - value of the `Cookie` header
  * @returns cookie values by name
  */

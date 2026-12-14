@@ -29,6 +29,11 @@ The selected library gets its own helper, written to `src/helpers/validation.ts`
 - `ValidatedRequest(schema, part = "body")`: a parameter decorator that validates one part of the request (`"body"`, `"params"`, `"query"`, `"headers"` or `"cookies"`) against `schema` (or a function returning a schema) and injects the validated value.
 - `formatValidationError(err)`: returns the `errors` payload of a 422 response when `err` is a validation error of that library, and `undefined` for any other error.
 
+Every helper behaves the same way:
+
+- **Only validated values reach the controller.** Keys the schema does not list are dropped, in the body as well as in params, query, headers and cookies. They are not reported as errors. A schema that explicitly allows extra keys (`z.looseObject()`, `v.looseObject()`) keeps them.
+- **The body is an object or a string.** JSON and form posts give an object; a `text/plain` body is a string, so validate it with a string schema such as `z.string()` or `{ type: "string" }`. Errors about the value itself (not one of its fields) are reported under `root` (`errors` for Zod).
+
 The error handler in `src/initialize.ts` only calls `formatValidationError()`. With `none`, no helper is written and the error handler has no validation branch.
 
 The helper is your code: change it as you like, for example to report errors in another shape.
@@ -75,7 +80,7 @@ export function ValidatedRequest(
 
     return await schema.validate(data, {
       abortEarly: false,
-      stripUnknown: part !== "body",
+      stripUnknown: true,
     });
   });
 }
@@ -155,7 +160,11 @@ Params, query, headers and cookies arrive as strings, so a schema that expects n
 | Valibot | in the schema: `v.pipe(v.string(), v.toNumber())`                         |
 | Generic | in your validator                                                         |
 
-Headers and cookies always carry keys your schema does not list, such as `host`. They are removed, not rejected. With Yup, unknown keys are rejected only in the body.
+Headers and cookies always carry keys your schema does not list, such as `host`. Like unknown keys anywhere else, they are dropped, not rejected.
+
+### Cookie names and security
+
+`parseCookies()` (and so `ValidatedRequest(schema, "cookies")`) ignores cookies whose name is already a property of a plain object, such as `__proto__`, `constructor`, `toString` or `hasOwnProperty`. This is deliberate: cookies are fully controlled by the client, and accepting these names would let a request change the prototype of the parsed object or replace its built-in methods (prototype pollution). Do not use these names for your own cookies. When a cookie name repeats, only its first value is kept.
 
 ## Using Yup Validation
 
@@ -266,7 +275,7 @@ async update(@ValidatedRequest(validationFunc) data: any) {
 
 ## Using Ajv Validation
 
-[Ajv](https://ajv.js.org/) validates the body against a [JSON Schema](https://json-schema.org/). The helper exports the shared `ajv` instance, configured to report every error, apply `default` values and remove properties that `additionalProperties: false` does not allow. Formats such as `email` and `date-time` come from `ajv-formats`. The body is validated as a copy, so the original request body is left unchanged.
+[Ajv](https://ajv.js.org/) validates the body against a [JSON Schema](https://json-schema.org/). The helper exports the shared `ajv` instance, configured to report every error, apply `default` values and remove every property not listed in `properties` or matched by `patternProperties` (`removeAdditional: "all"`), with or without `additionalProperties: false`. Formats such as `email` and `date-time` come from `ajv-formats`. The body is validated as a copy, so the original request body is left unchanged.
 
 ```ts
 import type { JSONSchemaType } from "ajv";

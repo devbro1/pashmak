@@ -57,8 +57,29 @@ const schemas: Record<string, (helper: any) => Promise<unknown>> = {
     type: "object",
     properties: { name: { type: "string", minLength: 2 } },
     required: ["name"],
-    additionalProperties: false,
+    // no additionalProperties: false, unknown keys are still dropped
   }),
+};
+
+/**
+ * Builds a schema for a `text/plain` body: a string of at least 3
+ * characters. Every library with a helper must have an entry.
+ */
+const stringSchemas: Record<string, (helper: any) => Promise<unknown>> = {
+  yup: async () => (await import("yup")).string().required().min(3),
+  zod: async () => (await import("zod")).z.string().min(3),
+  ajv: async () => ({ type: "string", minLength: 3 }),
+  typebox: async () => (await import("typebox")).Type.String({ minLength: 3 }),
+  valibot: async () => {
+    const v = await import("valibot");
+    return v.pipe(v.string(), v.minLength(3));
+  },
+  generic: async (helper) => (body: unknown) => {
+    if (typeof body !== "string" || body.length < 3) {
+      throw new helper.ValidationError({ root: ["min 3 characters"] });
+    }
+    return body;
+  },
 };
 
 /**
@@ -129,6 +150,9 @@ describe("generated validation helpers", () => {
     expect(Object.keys(pageSchemas).sort()).toEqual(
       [...helperLibraries].sort(),
     );
+    expect(Object.keys(stringSchemas).sort()).toEqual(
+      [...helperLibraries].sort(),
+    );
   });
 
   describe.each(helperLibraries)("%s", (library) => {
@@ -137,6 +161,41 @@ describe("generated validation helpers", () => {
       request.body = { name: "pashmak" };
       const validate = helper.ValidatedRequest(await schemas[library](helper));
       await expect(validate()).resolves.toEqual({ name: "pashmak" });
+    });
+
+    // the generic validator decides itself what it returns
+    test.skipIf(library === "generic")(
+      "ValidatedRequest drops keys the schema does not list",
+      async () => {
+        const helper = await loadHelper(library);
+        request.body = { name: "pashmak", isAdmin: true };
+        await expect(
+          helper.ValidatedRequest(await schemas[library](helper))(),
+        ).resolves.toEqual({ name: "pashmak" });
+      },
+    );
+
+    test("ValidatedRequest accepts a string body", async () => {
+      const helper = await loadHelper(library);
+      request.body = "hello";
+      await expect(
+        helper.ValidatedRequest(await stringSchemas[library](helper))(),
+      ).resolves.toBe("hello");
+    });
+
+    test("errors about a string body are reported", async () => {
+      const helper = await loadHelper(library);
+      request.body = "hi";
+      const err = await helper
+        .ValidatedRequest(await stringSchemas[library](helper))()
+        .then(() => undefined)
+        .catch((e: unknown) => e);
+
+      const payload = helper.formatValidationError(err) as object;
+      expect(payload).toBeDefined();
+      expect(JSON.stringify(payload)).not.toContain("undefined");
+      // Zod puts errors about the value itself under `errors`
+      expect(payload).toHaveProperty(library === "zod" ? "errors" : "root");
     });
 
     // a generic validator is itself a function, so it has no schema factory

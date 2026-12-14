@@ -8,12 +8,17 @@ import {
 import { Ajv, type AnySchema, type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
 
-const options = { allErrors: true, removeAdditional: true, useDefaults: true };
+const options = {
+  allErrors: true,
+  removeAdditional: "all" as const,
+  useDefaults: true,
+};
 
 /**
  * Shared Ajv instance for the body: every error is reported, `default` values
- * are applied and properties not allowed by `additionalProperties: false` are
- * removed. Formats such as `email` and `date-time` come from ajv-formats.
+ * are applied and properties not listed in `properties` (or matched by
+ * `patternProperties`) are removed, so only validated values are kept.
+ * Formats such as `email` and `date-time` come from ajv-formats.
  */
 export const ajv = new Ajv(options);
 addFormats(ajv);

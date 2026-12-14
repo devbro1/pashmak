@@ -7,15 +7,18 @@ import {
 } from "@devbro/pashmak/router";
 import * as yup from "yup";
 
-/** A Yup object schema, or a function returning one (built per request). */
-export type ValidationSchema =
-  yup.ObjectSchema<any> | (() => yup.ObjectSchema<any>);
+/**
+ * A Yup schema, or a function returning one (built per request). Bodies are
+ * usually objects (`yup.object()`), but a `text/plain` body is a string, so
+ * any schema such as `yup.string()` works too.
+ */
+export type ValidationSchema = yup.Schema<any> | (() => yup.Schema<any>);
 
 /**
  * Validates one part of the request with Yup.
- * Unknown keys are rejected in the body and removed from the other parts
- * (which always carry extra keys, such as headers). Strings are cast to the
- * schema types, so `yup.number()` accepts `"5"` from a query string.
+ * Keys the schema does not list are dropped, so only validated values reach
+ * the controller. Strings are cast to the schema types, so `yup.number()`
+ * accepts `"5"` from a query string.
  * Every error is reported, not only the first.
  *
  * @param validationRules - the schema, or a function returning it
@@ -33,9 +36,6 @@ export function ValidatedRequest(
         : validationRules;
     const data = getRequestPart(ctx().get<Request>("request"), part);
 
-    if (part === "body") {
-      return await schema.noUnknown().validate(data, { abortEarly: false });
-    }
     return await schema.validate(data, {
       abortEarly: false,
       stripUnknown: true,
@@ -58,15 +58,19 @@ export function formatValidationError(
   }
 
   const errs: Record<string, unknown> = {};
-  err.inner.forEach((e: yup.ValidationError) => {
+  // a single error (e.g. from schema.validateSync) has no inner errors
+  const list = err.inner.length > 0 ? err.inner : [err];
+  list.forEach((e: yup.ValidationError) => {
     // Sanitize sensitive fields
     const sanitizedParams = { ...e.params };
-    if (/passw/i.test(e.path!)) {
+    // errors about the part itself (e.g. a string body) have no path
+    const path = e.path || "root";
+    if (/passw/i.test(path)) {
       sanitizedParams.value = "******";
       sanitizedParams.originalValue = "******";
     }
 
-    errs[e.path!] = {
+    errs[path] = {
       type: e.type,
       message: e.message,
       params: sanitizedParams,

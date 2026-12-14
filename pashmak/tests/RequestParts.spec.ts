@@ -12,6 +12,15 @@ describe("parseCookies", () => {
     expect(parseCookies("a=1; a=2; noequals; =x")).toEqual({ a: "1" });
   });
 
+  test("ignores cookies named like Object.prototype properties", () => {
+    const cookies = parseCookies(
+      "__proto__=x; constructor=y; toString=z; hasOwnProperty=w; ok=1",
+    );
+    expect(cookies).toEqual({ ok: "1" });
+    expect(Object.getPrototypeOf(cookies)).toBe(Object.prototype);
+    expect(typeof cookies.toString).toBe("function");
+  });
+
   test("handles a missing header", () => {
     expect(parseCookies(undefined)).toEqual({});
   });

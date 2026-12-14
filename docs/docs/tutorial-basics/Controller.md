@@ -227,7 +227,7 @@ Currently decorators are supported only on classes and class-methods.
 
 #### making your own decorators
 
-to simplify making your own decorators you can use `createParamDecorator` helper from `@devbro/pashmak/router`. `getRequestPart(request, part)` returns the `body`, `params`, `query`, `headers` or `cookies` of a request as a copy, and `parseCookies(header)` parses a `Cookie` header
+to simplify making your own decorators you can use `createParamDecorator` helper from `@devbro/pashmak/router`. `getRequestPart(request, part)` returns the `body`, `params`, `query`, `headers` or `cookies` of a request as a copy, and `parseCookies(header)` parses a `Cookie` header (cookies named like `__proto__` or `constructor` are ignored for security, see [Validation](../going-deeper/validation.md#cookie-names-and-security))
 
 ```ts
 import * as yup from "yup";
@@ -255,9 +255,11 @@ export function ValidatedRequest(
     }
 
     // Otherwise, treat it as Yup schema
-    const rc = await (schema as yup.ObjectSchema<any>)
-      .noUnknown()
-      .validate(requestBody, { abortEarly: false });
+    // stripUnknown drops keys the schema does not list
+    const rc = await (schema as yup.ObjectSchema<any>).validate(requestBody, {
+      abortEarly: false,
+      stripUnknown: true,
+    });
 
     return rc;
   });
