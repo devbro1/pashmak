@@ -113,15 +113,11 @@ router.addRoute(['GET'], '/api/users/:userId', async (req: Request, res: Respons
 });
 
 // Multiple parameters
-router.addRoute(
-  ['GET'],
-  '/api/posts/:postId/comments/:commentId',
-  async (req: Request, res: Response) => {
-    const { postId, commentId } = req.params;
-    res.statusCode = 200;
-    return { postId, commentId };
-  }
-);
+router.addRoute(['GET'], '/api/posts/:postId/comments/:commentId', async (req: Request, res: Response) => {
+  const { postId, commentId } = req.params;
+  res.statusCode = 200;
+  return { postId, commentId };
+});
 
 // Optional parameters with query strings
 router.addRoute(['GET'], '/api/search/:category', async (req: Request, res: Response) => {
@@ -464,13 +460,9 @@ const corsMiddleware = async (req: Request, res: Response, next: Function) => {
 
 // Apply to all routes
 router
-  .addRoute(
-    ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    '/api/*',
-    async (req: Request, res: Response) => {
-      // Route handler
-    }
-  )
+  .addRoute(['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], '/api/*', async (req: Request, res: Response) => {
+    // Route handler
+  })
   .addMiddleware(corsMiddleware);
 ```
 

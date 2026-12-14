@@ -82,15 +82,9 @@ describe('Scheduler.start(jobNames) filtering', () => {
     const errorHandler = vi.fn();
     scheduler.setErrorHandler(errorHandler);
 
-    const setErrorHandlerSpy = vi
-      .spyOn(scheduler.getSchedules()[0], 'setErrorHandler')
-      .mockImplementation(() => {});
-    const setErrorHandlerSpy2 = vi
-      .spyOn(scheduler.getSchedules()[1], 'setErrorHandler')
-      .mockImplementation(() => {});
-    const setErrorHandlerSpy3 = vi
-      .spyOn(scheduler.getSchedules()[2], 'setErrorHandler')
-      .mockImplementation(() => {});
+    const setErrorHandlerSpy = vi.spyOn(scheduler.getSchedules()[0], 'setErrorHandler').mockImplementation(() => {});
+    const setErrorHandlerSpy2 = vi.spyOn(scheduler.getSchedules()[1], 'setErrorHandler').mockImplementation(() => {});
+    const setErrorHandlerSpy3 = vi.spyOn(scheduler.getSchedules()[2], 'setErrorHandler').mockImplementation(() => {});
 
     scheduler.start(['job1']);
 

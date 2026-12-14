@@ -1,12 +1,12 @@
 import * as os from 'os';
 import { describe, expect, test } from 'vitest';
 import {
+  type CacheProviderInterface,
   DisabledCacheProvider,
   FileCacheProvider,
   MemcacheCacheProvider,
   MemoryCacheProvider,
   RedisCacheProvider,
-  type CacheProviderInterface,
 } from '@/index';
 
 const PROVIDERS = ['redis', 'memory', 'file', 'memcache'] as const;

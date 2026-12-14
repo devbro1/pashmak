@@ -4,10 +4,10 @@ import type { BaseModel } from '../baseModel.mjs';
 import { RelationshipManager } from './RelationshipManager.mjs';
 import type { assocationOptions, RelationFactoryOptionsType } from './types.mjs';
 
-export class RelationshipManager1toM<
-  Source extends BaseModel,
-  Target extends BaseModel,
-> extends RelationshipManager<Source, Target> {
+export class RelationshipManager1toM<Source extends BaseModel, Target extends BaseModel> extends RelationshipManager<
+  Source,
+  Target
+> {
   constructor(options: RelationFactoryOptionsType) {
     super(options);
   }

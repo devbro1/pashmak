@@ -69,55 +69,55 @@ npm install postmark
 ### Basic SMTP Setup
 
 ```typescript
-import { NekoMailer, SMTPProvider } from "@devbro/neko-mailer";
+import { NekoMailer, SMTPProvider } from '@devbro/neko-mailer';
 
 // Initialize mailer with SMTP
 const mailer = new NekoMailer({
   provider: new SMTPProvider({
-    host: "smtp.gmail.com",
+    host: 'smtp.gmail.com',
     port: 587,
     secure: false,
     auth: {
-      user: "your-email@gmail.com",
-      pass: "your-app-password",
+      user: 'your-email@gmail.com',
+      pass: 'your-app-password',
     },
   }),
   from: {
-    name: "My App",
-    email: "noreply@myapp.com",
+    name: 'My App',
+    email: 'noreply@myapp.com',
   },
 });
 
 // Send a simple email
 await mailer.send({
-  to: "user@example.com",
-  subject: "Welcome to My App",
-  html: "<h1>Welcome!</h1><p>Thanks for signing up.</p>",
-  text: "Welcome! Thanks for signing up.",
+  to: 'user@example.com',
+  subject: 'Welcome to My App',
+  html: '<h1>Welcome!</h1><p>Thanks for signing up.</p>',
+  text: 'Welcome! Thanks for signing up.',
 });
 ```
 
 ### Using SendGrid
 
 ```typescript
-import { NekoMailer, SendGridProvider } from "@devbro/neko-mailer";
+import { NekoMailer, SendGridProvider } from '@devbro/neko-mailer';
 
 const mailer = new NekoMailer({
   provider: new SendGridProvider({
     apiKey: process.env.SENDGRID_API_KEY!,
   }),
   from: {
-    name: "My App",
-    email: "noreply@myapp.com",
+    name: 'My App',
+    email: 'noreply@myapp.com',
   },
 });
 
 await mailer.send({
-  to: "user@example.com",
-  subject: "Password Reset",
+  to: 'user@example.com',
+  subject: 'Password Reset',
   html: '<p>Click <a href="{{resetUrl}}">here</a> to reset your password.</p>',
   data: {
-    resetUrl: "https://myapp.com/reset/token123",
+    resetUrl: 'https://myapp.com/reset/token123',
   },
 });
 ```
@@ -158,7 +158,7 @@ interface EmailMessage {
   replyTo?: EmailAddress; // Reply-to address
   attachments?: Attachment[]; // File attachments
   headers?: Record<string, string>; // Custom headers
-  priority?: "high" | "normal" | "low";
+  priority?: 'high' | 'normal' | 'low';
   data?: Record<string, any>; // Template variables
   template?: string; // Template name
   tags?: string[]; // Email tags (for tracking)
@@ -170,15 +170,15 @@ interface EmailMessage {
 ### SMTP Provider
 
 ```typescript
-import { SMTPProvider } from "@devbro/neko-mailer";
+import { SMTPProvider } from '@devbro/neko-mailer';
 
 const smtp = new SMTPProvider({
-  host: "smtp.example.com",
+  host: 'smtp.example.com',
   port: 587,
   secure: false, // true for 465, false for other ports
   auth: {
-    user: "username",
-    pass: "password",
+    user: 'username',
+    pass: 'password',
   },
   pool: true, // Use pooled connections
   maxConnections: 5,
@@ -190,50 +190,50 @@ const smtp = new SMTPProvider({
 ### SendGrid Provider
 
 ```typescript
-import { SendGridProvider } from "@devbro/neko-mailer";
+import { SendGridProvider } from '@devbro/neko-mailer';
 
 const sendgrid = new SendGridProvider({
   apiKey: process.env.SENDGRID_API_KEY!,
   sandboxMode: false, // Enable for testing without sending
-  ipPoolName: "transactional", // Optional IP pool
+  ipPoolName: 'transactional', // Optional IP pool
 });
 ```
 
 ### AWS SES Provider
 
 ```typescript
-import { SESProvider } from "@devbro/neko-mailer";
+import { SESProvider } from '@devbro/neko-mailer';
 
 const ses = new SESProvider({
-  region: "us-east-1",
+  region: 'us-east-1',
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   },
-  configurationSetName: "my-config-set", // Optional
+  configurationSetName: 'my-config-set', // Optional
 });
 ```
 
 ### Mailgun Provider
 
 ```typescript
-import { MailgunProvider } from "@devbro/neko-mailer";
+import { MailgunProvider } from '@devbro/neko-mailer';
 
 const mailgun = new MailgunProvider({
   apiKey: process.env.MAILGUN_API_KEY!,
-  domain: "mg.example.com",
-  host: "api.eu.mailgun.net", // Use EU endpoint if needed
+  domain: 'mg.example.com',
+  host: 'api.eu.mailgun.net', // Use EU endpoint if needed
 });
 ```
 
 ### Postmark Provider
 
 ```typescript
-import { PostmarkProvider } from "@devbro/neko-mailer";
+import { PostmarkProvider } from '@devbro/neko-mailer';
 
 const postmark = new PostmarkProvider({
   serverToken: process.env.POSTMARK_SERVER_TOKEN!,
-  messageStream: "outbound", // 'outbound' or 'broadcasts'
+  messageStream: 'outbound', // 'outbound' or 'broadcasts'
 });
 ```
 
@@ -242,27 +242,27 @@ const postmark = new PostmarkProvider({
 ### Using Handlebars Templates
 
 ```typescript
-import { NekoMailer, HandlebarsEngine } from "@devbro/neko-mailer";
-import path from "path";
+import { NekoMailer, HandlebarsEngine } from '@devbro/neko-mailer';
+import path from 'path';
 
 const mailer = new NekoMailer({
   provider: smtpProvider,
-  from: { email: "noreply@myapp.com" },
+  from: { email: 'noreply@myapp.com' },
   templateEngine: new HandlebarsEngine({
-    templatesDir: path.join(__dirname, "templates"),
-    partialsDir: path.join(__dirname, "templates/partials"),
-    defaultLayout: "main",
+    templatesDir: path.join(__dirname, 'templates'),
+    partialsDir: path.join(__dirname, 'templates/partials'),
+    defaultLayout: 'main',
   }),
 });
 
 // Send with template
 await mailer.send({
-  to: "user@example.com",
-  subject: "Welcome {{username}}!",
-  template: "welcome", // loads templates/welcome.hbs
+  to: 'user@example.com',
+  subject: 'Welcome {{username}}!',
+  template: 'welcome', // loads templates/welcome.hbs
   data: {
-    username: "John",
-    activationUrl: "https://myapp.com/activate/xyz",
+    username: 'John',
+    activationUrl: 'https://myapp.com/activate/xyz',
   },
 });
 ```
@@ -282,13 +282,13 @@ await mailer.send({
 ### Using EJS Templates
 
 ```typescript
-import { EJSEngine } from "@devbro/neko-mailer";
+import { EJSEngine } from '@devbro/neko-mailer';
 
 const mailer = new NekoMailer({
   provider: smtpProvider,
-  from: { email: "noreply@myapp.com" },
+  from: { email: 'noreply@myapp.com' },
   templateEngine: new EJSEngine({
-    templatesDir: path.join(__dirname, "templates"),
+    templatesDir: path.join(__dirname, 'templates'),
   }),
 });
 ```
@@ -296,18 +296,18 @@ const mailer = new NekoMailer({
 ### Custom Template Engine
 
 ```typescript
-import { TemplateEngine } from "@devbro/neko-mailer";
+import { TemplateEngine } from '@devbro/neko-mailer';
 
 class MyTemplateEngine implements TemplateEngine {
   async render(template: string, data: Record<string, any>): Promise<string> {
     // Your custom rendering logic
-    return template.replace(/\{\{(\w+)\}\}/g, (_, key) => data[key] || "");
+    return template.replace(/\{\{(\w+)\}\}/g, (_, key) => data[key] || '');
   }
 }
 
 const mailer = new NekoMailer({
   provider: smtpProvider,
-  from: { email: "noreply@myapp.com" },
+  from: { email: 'noreply@myapp.com' },
   templateEngine: new MyTemplateEngine(),
 });
 ```
@@ -318,18 +318,18 @@ const mailer = new NekoMailer({
 
 ```typescript
 await mailer.send({
-  to: "user@example.com",
-  subject: "Invoice #12345",
-  html: "<p>Please find your invoice attached.</p>",
+  to: 'user@example.com',
+  subject: 'Invoice #12345',
+  html: '<p>Please find your invoice attached.</p>',
   attachments: [
     {
-      filename: "invoice.pdf",
-      path: "/path/to/invoice.pdf",
+      filename: 'invoice.pdf',
+      path: '/path/to/invoice.pdf',
     },
     {
-      filename: "logo.png",
-      path: "/path/to/logo.png",
-      cid: "logo", // For inline images
+      filename: 'logo.png',
+      path: '/path/to/logo.png',
+      cid: 'logo', // For inline images
     },
   ],
 });
@@ -341,14 +341,14 @@ await mailer.send({
 const pdfBuffer = await generateInvoicePDF(orderId);
 
 await mailer.send({
-  to: "user@example.com",
-  subject: "Invoice #12345",
-  html: "<p>Your invoice is attached.</p>",
+  to: 'user@example.com',
+  subject: 'Invoice #12345',
+  html: '<p>Your invoice is attached.</p>',
   attachments: [
     {
-      filename: "invoice.pdf",
+      filename: 'invoice.pdf',
       content: pdfBuffer,
-      contentType: "application/pdf",
+      contentType: 'application/pdf',
     },
   ],
 });
@@ -358,8 +358,8 @@ await mailer.send({
 
 ```typescript
 await mailer.send({
-  to: "user@example.com",
-  subject: "Newsletter",
+  to: 'user@example.com',
+  subject: 'Newsletter',
   html: `
     <h1>Monthly Newsletter</h1>
     <img src="cid:header" alt="Header" />
@@ -367,9 +367,9 @@ await mailer.send({
   `,
   attachments: [
     {
-      filename: "header.jpg",
-      path: "/path/to/header.jpg",
-      cid: "header", // Referenced in HTML as src="cid:header"
+      filename: 'header.jpg',
+      path: '/path/to/header.jpg',
+      cid: 'header', // Referenced in HTML as src="cid:header"
     },
   ],
 });
@@ -380,27 +380,27 @@ await mailer.send({
 ### Queue Integration
 
 ```typescript
-import { NekoMailer } from "@devbro/neko-mailer";
-import { RedisQueue } from "@devbro/neko-queue";
+import { NekoMailer } from '@devbro/neko-mailer';
+import { RedisQueue } from '@devbro/neko-queue';
 
 const queue = new RedisQueue({
   connection: {
-    host: "localhost",
+    host: 'localhost',
     port: 6379,
   },
 });
 
 const mailer = new NekoMailer({
   provider: smtpProvider,
-  from: { email: "noreply@myapp.com" },
+  from: { email: 'noreply@myapp.com' },
   queue: queue,
 });
 
 // Emails are now sent in background
 await mailer.send({
-  to: "user@example.com",
-  subject: "Welcome!",
-  html: "<h1>Welcome to our platform</h1>",
+  to: 'user@example.com',
+  subject: 'Welcome!',
+  html: '<h1>Welcome to our platform</h1>',
 });
 // Returns immediately, email queued for sending
 ```
@@ -409,9 +409,9 @@ await mailer.send({
 
 ```typescript
 const recipients = [
-  { email: "user1@example.com", name: "User 1" },
-  { email: "user2@example.com", name: "User 2" },
-  { email: "user3@example.com", name: "User 3" },
+  { email: 'user1@example.com', name: 'User 1' },
+  { email: 'user2@example.com', name: 'User 2' },
+  { email: 'user3@example.com', name: 'User 3' },
 ];
 
 // Send to multiple recipients with personalization
@@ -419,7 +419,7 @@ for (const recipient of recipients) {
   await mailer.send({
     to: recipient,
     subject: `Hello ${recipient.name}`,
-    template: "newsletter",
+    template: 'newsletter',
     data: {
       name: recipient.name,
       unsubscribeUrl: `https://myapp.com/unsubscribe/${recipient.email}`,
@@ -430,8 +430,8 @@ for (const recipient of recipients) {
 // Or use batch send (provider-dependent)
 await mailer.sendBatch({
   recipients: recipients,
-  subject: "Newsletter",
-  template: "newsletter",
+  subject: 'Newsletter',
+  template: 'newsletter',
   data: (recipient) => ({
     name: recipient.name,
     unsubscribeUrl: `https://myapp.com/unsubscribe/${recipient.email}`,
@@ -442,14 +442,14 @@ await mailer.sendBatch({
 ### Email Validation
 
 ```typescript
-import { validateEmail, validateEmailList } from "@devbro/neko-mailer";
+import { validateEmail, validateEmailList } from '@devbro/neko-mailer';
 
 // Validate single email
-const isValid = validateEmail("user@example.com"); // true
-const isInvalid = validateEmail("invalid-email"); // false
+const isValid = validateEmail('user@example.com'); // true
+const isInvalid = validateEmail('invalid-email'); // false
 
 // Validate list of emails
-const emails = ["user1@example.com", "invalid", "user2@example.com"];
+const emails = ['user1@example.com', 'invalid', 'user2@example.com'];
 const { valid, invalid } = validateEmailList(emails);
 console.log(valid); // ['user1@example.com', 'user2@example.com']
 console.log(invalid); // ['invalid']
@@ -461,23 +461,23 @@ console.log(invalid); // ['invalid']
 // Preview emails without actually sending
 const mailer = new NekoMailer({
   provider: smtpProvider,
-  from: { email: "noreply@myapp.com" },
+  from: { email: 'noreply@myapp.com' },
   development: true, // Enables preview mode
 });
 
 // Email will be logged to console instead of sent
 await mailer.send({
-  to: "user@example.com",
-  subject: "Test Email",
-  html: "<h1>This is a test</h1>",
+  to: 'user@example.com',
+  subject: 'Test Email',
+  html: '<h1>This is a test</h1>',
 });
 
 // Or use preview explicitly
 const preview = await mailer.preview({
-  to: "user@example.com",
-  subject: "Test Email",
-  template: "welcome",
-  data: { username: "John" },
+  to: 'user@example.com',
+  subject: 'Test Email',
+  template: 'welcome',
+  data: { username: 'John' },
 });
 
 console.log(preview.html);
@@ -487,26 +487,26 @@ console.log(preview.text);
 ### Retry Logic
 
 ```typescript
-import { NekoMailer, RetryStrategy } from "@devbro/neko-mailer";
+import { NekoMailer, RetryStrategy } from '@devbro/neko-mailer';
 
 const mailer = new NekoMailer({
   provider: smtpProvider,
-  from: { email: "noreply@myapp.com" },
+  from: { email: 'noreply@myapp.com' },
   retry: new RetryStrategy({
     maxAttempts: 3,
     delay: 1000, // 1 second
-    backoff: "exponential", // exponential or linear
+    backoff: 'exponential', // exponential or linear
   }),
 });
 
 try {
   await mailer.send({
-    to: "user@example.com",
-    subject: "Important",
-    html: "<p>This will retry on failure</p>",
+    to: 'user@example.com',
+    subject: 'Important',
+    html: '<p>This will retry on failure</p>',
   });
 } catch (error) {
-  console.error("Failed after 3 attempts:", error);
+  console.error('Failed after 3 attempts:', error);
 }
 ```
 
@@ -514,13 +514,13 @@ try {
 
 ```typescript
 await mailer.send({
-  to: "user@example.com",
-  subject: "Custom Headers",
-  html: "<p>Email with custom headers</p>",
+  to: 'user@example.com',
+  subject: 'Custom Headers',
+  html: '<p>Email with custom headers</p>',
   headers: {
-    "X-Campaign-ID": "summer-2026",
-    "X-User-ID": "12345",
-    "List-Unsubscribe": "<mailto:unsubscribe@myapp.com>",
+    'X-Campaign-ID': 'summer-2026',
+    'X-User-ID': '12345',
+    'List-Unsubscribe': '<mailto:unsubscribe@myapp.com>',
   },
 });
 ```
@@ -537,14 +537,14 @@ async function registerUser(email: string, username: string) {
 
   await mailer.send({
     to: { email: user.email, name: username },
-    subject: "Activate Your Account",
-    template: "activation",
+    subject: 'Activate Your Account',
+    template: 'activation',
     data: {
       username: username,
       activationUrl: `https://myapp.com/activate?token=${token}`,
-      expiresIn: "24 hours",
+      expiresIn: '24 hours',
     },
-    tags: ["registration", "activation"],
+    tags: ['registration', 'activation'],
   });
 
   return user;
@@ -593,17 +593,17 @@ async function sendPasswordReset(email: string) {
 
   await mailer.send({
     to: user.email,
-    subject: "Reset Your Password",
-    template: "password-reset",
+    subject: 'Reset Your Password',
+    template: 'password-reset',
     data: {
       username: user.username,
       resetUrl: `https://myapp.com/reset-password?token=${token}`,
-      expiresIn: "1 hour",
+      expiresIn: '1 hour',
       ipAddress: getCurrentIP(),
       timestamp: new Date().toLocaleString(),
     },
-    priority: "high",
-    tags: ["security", "password-reset"],
+    priority: 'high',
+    tags: ['security', 'password-reset'],
   });
 }
 ```
@@ -621,7 +621,7 @@ async function sendOrderConfirmation(orderId: string) {
       name: order.customer.name,
     },
     subject: `Order Confirmation #${order.id}`,
-    template: "order-confirmation",
+    template: 'order-confirmation',
     data: {
       customerName: order.customer.name,
       orderId: order.id,
@@ -642,10 +642,10 @@ async function sendOrderConfirmation(orderId: string) {
       {
         filename: `invoice-${order.id}.pdf`,
         content: invoice,
-        contentType: "application/pdf",
+        contentType: 'application/pdf',
       },
     ],
-    tags: ["order", "confirmation", "transactional"],
+    tags: ['order', 'confirmation', 'transactional'],
   });
 }
 ```
@@ -660,8 +660,8 @@ async function sendWeeklyNewsletter() {
   for (const subscriber of subscribers) {
     await mailer.send({
       to: subscriber.email,
-      subject: "Your Weekly Update",
-      template: "newsletter",
+      subject: 'Your Weekly Update',
+      template: 'newsletter',
       data: {
         subscriberName: subscriber.name,
         posts: latestPosts.map((post) => ({
@@ -672,7 +672,7 @@ async function sendWeeklyNewsletter() {
         })),
         unsubscribeUrl: `https://myapp.com/unsubscribe?token=${subscriber.unsubscribeToken}`,
       },
-      tags: ["newsletter", "weekly"],
+      tags: ['newsletter', 'weekly'],
       trackOpens: true,
       trackClicks: true,
     });
@@ -686,14 +686,10 @@ async function sendWeeklyNewsletter() {
 
 ```typescript
 // config/mailer.ts
-import {
-  NekoMailer,
-  SMTPProvider,
-  SendGridProvider,
-} from "@devbro/neko-mailer";
+import { NekoMailer, SMTPProvider, SendGridProvider } from '@devbro/neko-mailer';
 
 export function createMailer() {
-  const isDevelopment = process.env.NODE_ENV === "development";
+  const isDevelopment = process.env.NODE_ENV === 'development';
 
   let provider;
   if (process.env.SENDGRID_API_KEY) {
@@ -703,7 +699,7 @@ export function createMailer() {
   } else {
     provider = new SMTPProvider({
       host: process.env.SMTP_HOST!,
-      port: parseInt(process.env.SMTP_PORT || "587"),
+      port: parseInt(process.env.SMTP_PORT || '587'),
       auth: {
         user: process.env.SMTP_USER!,
         pass: process.env.SMTP_PASS!,
@@ -714,7 +710,7 @@ export function createMailer() {
   return new NekoMailer({
     provider,
     from: {
-      name: process.env.EMAIL_FROM_NAME || "My App",
+      name: process.env.EMAIL_FROM_NAME || 'My App',
       email: process.env.EMAIL_FROM_ADDRESS!,
     },
     development: isDevelopment,
@@ -728,31 +724,31 @@ export const mailer = createMailer();
 
 ```typescript
 // services/email.service.ts
-import { mailer } from "../config/mailer";
-import { User } from "../models/User";
+import { mailer } from '../config/mailer';
+import { User } from '../models/User';
 
 export class EmailService {
   async sendWelcomeEmail(user: User) {
     return mailer.send({
       to: { email: user.email, name: user.name },
-      subject: "Welcome to Our Platform",
-      template: "welcome",
+      subject: 'Welcome to Our Platform',
+      template: 'welcome',
       data: { username: user.name },
-      tags: ["onboarding", "welcome"],
+      tags: ['onboarding', 'welcome'],
     });
   }
 
   async sendPasswordReset(user: User, token: string) {
     return mailer.send({
       to: user.email,
-      subject: "Reset Your Password",
-      template: "password-reset",
+      subject: 'Reset Your Password',
+      template: 'password-reset',
       data: {
         username: user.name,
         resetUrl: `https://myapp.com/reset?token=${token}`,
       },
-      priority: "high",
-      tags: ["security"],
+      priority: 'high',
+      tags: ['security'],
     });
   }
 
@@ -762,7 +758,7 @@ export class EmailService {
     return mailer.send({
       to: order.customer.email,
       subject: `Order #${order.id} Confirmed`,
-      template: "order-confirmation",
+      template: 'order-confirmation',
       data: { order },
       attachments: [
         {
@@ -770,13 +766,13 @@ export class EmailService {
           content: invoice,
         },
       ],
-      tags: ["order", "transactional"],
+      tags: ['order', 'transactional'],
     });
   }
 
   private async generateInvoice(order: Order): Promise<Buffer> {
     // Generate PDF invoice
-    return Buffer.from("...");
+    return Buffer.from('...');
   }
 }
 
@@ -786,25 +782,25 @@ export const emailService = new EmailService();
 ### 3. Error Handling
 
 ```typescript
-import { MailerError, ProviderError } from "@devbro/neko-mailer";
+import { MailerError, ProviderError } from '@devbro/neko-mailer';
 
 try {
   await mailer.send({
-    to: "user@example.com",
-    subject: "Test",
-    html: "<p>Test email</p>",
+    to: 'user@example.com',
+    subject: 'Test',
+    html: '<p>Test email</p>',
   });
 } catch (error) {
   if (error instanceof ProviderError) {
-    console.error("Provider error:", error.provider, error.code);
+    console.error('Provider error:', error.provider, error.code);
     // Log to monitoring service
-    await logger.error("Email provider failed", {
+    await logger.error('Email provider failed', {
       provider: error.provider,
       code: error.code,
       message: error.message,
     });
   } else if (error instanceof MailerError) {
-    console.error("Mailer error:", error.message);
+    console.error('Mailer error:', error.message);
   } else {
     throw error;
   }
@@ -815,10 +811,10 @@ try {
 
 ```typescript
 // tests/email.test.ts
-import { NekoMailer, MockProvider } from "@devbro/neko-mailer";
-import { emailService } from "../services/email.service";
+import { NekoMailer, MockProvider } from '@devbro/neko-mailer';
+import { emailService } from '../services/email.service';
 
-describe("EmailService", () => {
+describe('EmailService', () => {
   let mockProvider: MockProvider;
   let mailer: NekoMailer;
 
@@ -826,23 +822,23 @@ describe("EmailService", () => {
     mockProvider = new MockProvider();
     mailer = new NekoMailer({
       provider: mockProvider,
-      from: { email: "test@example.com" },
+      from: { email: 'test@example.com' },
     });
   });
 
-  it("should send welcome email", async () => {
-    const user = { email: "user@example.com", name: "John" };
+  it('should send welcome email', async () => {
+    const user = { email: 'user@example.com', name: 'John' };
 
     await mailer.send({
       to: user.email,
-      subject: "Welcome",
-      template: "welcome",
+      subject: 'Welcome',
+      template: 'welcome',
       data: { username: user.name },
     });
 
     expect(mockProvider.sentEmails).toHaveLength(1);
     expect(mockProvider.sentEmails[0].to).toBe(user.email);
-    expect(mockProvider.sentEmails[0].subject).toBe("Welcome");
+    expect(mockProvider.sentEmails[0].subject).toBe('Welcome');
   });
 });
 ```
@@ -850,7 +846,7 @@ describe("EmailService", () => {
 ### 5. Rate Limiting
 
 ```typescript
-import pLimit from "p-limit";
+import pLimit from 'p-limit';
 
 const limit = pLimit(10); // Max 10 concurrent emails
 
@@ -859,17 +855,19 @@ async function sendBulkEmails(recipients: string[]) {
     limit(() =>
       mailer.send({
         to: email,
-        subject: "Newsletter",
-        template: "newsletter",
-        data: {/* ... */},
-      }),
-    ),
+        subject: 'Newsletter',
+        template: 'newsletter',
+        data: {
+          /* ... */
+        },
+      })
+    )
   );
 
   const results = await Promise.allSettled(promises);
 
-  const succeeded = results.filter((r) => r.status === "fulfilled").length;
-  const failed = results.filter((r) => r.status === "rejected").length;
+  const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+  const failed = results.filter((r) => r.status === 'rejected').length;
 
   console.log(`Sent: ${succeeded}, Failed: ${failed}`);
 }
@@ -900,30 +898,30 @@ interface OrderEmailData {
 async function sendTypedEmail<T>(to: string, template: string, data: T) {
   return mailer.send({
     to,
-    subject: "Email",
+    subject: 'Email',
     template,
     data,
   });
 }
 
 // Usage with type checking
-await sendTypedEmail<WelcomeEmailData>("user@example.com", "welcome", {
-  username: "John",
-  activationUrl: "https://...",
-  expiresIn: "24 hours",
+await sendTypedEmail<WelcomeEmailData>('user@example.com', 'welcome', {
+  username: 'John',
+  activationUrl: 'https://...',
+  expiresIn: '24 hours',
 });
 ```
 
 ### Custom Provider Type
 
 ```typescript
-import { EmailProvider, EmailMessage, SendResult } from "@devbro/neko-mailer";
+import { EmailProvider, EmailMessage, SendResult } from '@devbro/neko-mailer';
 
 class CustomProvider implements EmailProvider {
   async send(message: EmailMessage): Promise<SendResult> {
     // Your implementation
     return {
-      messageId: "custom-id",
+      messageId: 'custom-id',
       accepted: [message.to as string],
       rejected: [],
       pending: [],
@@ -985,12 +983,12 @@ new NekoMailer(config: MailerConfig)
 // Use app-specific passwords for Gmail
 // Enable "Less secure app access" or use OAuth2
 const smtp = new SMTPProvider({
-  host: "smtp.gmail.com",
+  host: 'smtp.gmail.com',
   port: 587,
   secure: false,
   auth: {
-    user: "your-email@gmail.com",
-    pass: "app-specific-password", // Not your regular password
+    user: 'your-email@gmail.com',
+    pass: 'app-specific-password', // Not your regular password
   },
 });
 ```
@@ -999,10 +997,12 @@ const smtp = new SMTPProvider({
 
 ```typescript
 // Add delays between emails or use queue
-import { delay } from "@devbro/neko-helper";
+import { delay } from '@devbro/neko-helper';
 
 for (const recipient of recipients) {
-  await mailer.send({/* ... */});
+  await mailer.send({
+    /* ... */
+  });
   await delay(100); // 100ms between emails
 }
 ```
@@ -1011,10 +1011,10 @@ for (const recipient of recipients) {
 
 ```typescript
 // Ensure correct path to templates directory
-import path from "path";
+import path from 'path';
 
 const templateEngine = new HandlebarsEngine({
-  templatesDir: path.resolve(__dirname, "../templates"),
+  templatesDir: path.resolve(__dirname, '../templates'),
   // Use absolute paths or resolve relative to __dirname
 });
 ```
@@ -1025,8 +1025,8 @@ const templateEngine = new HandlebarsEngine({
 // Check provider limits (usually 10-25MB)
 // For large files, use links instead
 await mailer.send({
-  to: "user@example.com",
-  subject: "Large File",
+  to: 'user@example.com',
+  subject: 'Large File',
   html: `<p>Download your file: <a href="${fileUrl}">here</a></p>`,
 });
 ```

@@ -1,18 +1,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import {
-  createSecureServer as createHttp2SecureServer,
-  createServer as createHttp2Server,
-} from 'node:http2';
+import { createSecureServer as createHttp2SecureServer, createServer as createHttp2Server } from 'node:http2';
 import { createServer as createServerSecured } from 'node:https';
 import { Readable } from 'node:stream';
 import { context_provider, ctx } from '@devbro/neko-context';
-import {
-  CompiledRoute,
-  type HttpMethod,
-  type Request,
-  Route,
-  type Router,
-} from '@devbro/neko-router';
+import { CompiledRoute, type HttpMethod, type Request, Route, type Router } from '@devbro/neko-router';
 import formidable from 'formidable';
 // @ts-expect-error
 import { firstValues } from 'formidable/src/helpers/firstValues.js';
@@ -27,8 +18,7 @@ import {
 
 export * from './errors.mjs';
 
-const isBunRuntime = (): boolean =>
-  typeof (globalThis as Record<string, unknown>).Bun !== 'undefined';
+const isBunRuntime = (): boolean => typeof (globalThis as Record<string, unknown>).Bun !== 'undefined';
 
 export class HttpServer {
   private https_certs: undefined | { key: string; cert: string } = undefined;
@@ -74,9 +64,7 @@ export class HttpServer {
     res.end('Internal Server Error');
   }
 
-  setErrorHandler(
-    handler: (err: Error, req: IncomingMessage, res: ServerResponse) => Promise<void>
-  ) {
+  setErrorHandler(handler: (err: Error, req: IncomingMessage, res: ServerResponse) => Promise<void>) {
     this.errorHandler = handler;
   }
 
@@ -139,10 +127,7 @@ export class HttpServer {
     });
   }
 
-  async handleOptionsRequest(
-    req: Request,
-    res: ServerResponse
-  ): Promise<CompiledRoute | undefined> {
+  async handleOptionsRequest(req: Request, res: ServerResponse): Promise<CompiledRoute | undefined> {
     if (this.options.handleOptionsMethod === false) {
       return undefined;
     }
@@ -162,15 +147,11 @@ export class HttpServer {
     //remove duplicates
     methods = Array.from(new Set(methods));
 
-    const r: Route = new Route(
-      ['OPTIONS'],
-      req.url || '/',
-      async (req: Request, res: ServerResponse) => {
-        res.statusCode = 204; // No Content
-        res.setHeader('Access-Control-Allow-Methods', methods.join(', '));
-        return;
-      }
-    );
+    const r: Route = new Route(['OPTIONS'], req.url || '/', async (req: Request, res: ServerResponse) => {
+      res.statusCode = 204; // No Content
+      res.setHeader('Access-Control-Allow-Methods', methods.join(', '));
+      return;
+    });
 
     const cr = new CompiledRoute(r, req, res, this.router?.getMiddlewares() || []);
 
@@ -332,9 +313,7 @@ export class HttpServer {
       };
       return bunGlobal.Bun.serve({
         port,
-        tls: this.https_certs
-          ? { key: this.https_certs.key, cert: this.https_certs.cert }
-          : undefined,
+        tls: this.https_certs ? { key: this.https_certs.key, cert: this.https_certs.cert } : undefined,
         async fetch(req: globalThis.Request) {
           return me.bunHandler(req);
         },
@@ -350,9 +329,7 @@ export class HttpServer {
           this.getHttpHanlder() as unknown as Parameters<typeof createHttp2SecureServer>[1]
         );
       } else {
-        server = createHttp2Server(
-          this.getHttpHanlder() as unknown as Parameters<typeof createHttp2Server>[0]
-        );
+        server = createHttp2Server(this.getHttpHanlder() as unknown as Parameters<typeof createHttp2Server>[0]);
       }
     } else if (this.https_certs) {
       server = createServerSecured(this.https_certs, this.getHttpHanlder());

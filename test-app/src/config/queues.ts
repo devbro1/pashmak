@@ -1,5 +1,5 @@
 export default {
   default: {
-    provider: "memory",
+    provider: 'memory',
   },
 };

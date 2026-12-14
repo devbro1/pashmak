@@ -12,9 +12,7 @@ describe('SQLite Schema Grammar', () => {
     await fakeConnection.getSchema().createTable('users', (table: Blueprint) => {
       table.uuid('external_id');
     });
-    expect(fakeConnection.getLastSql().sql).toBe(
-      'create table users (external_id varchar(36) not null)'
-    );
+    expect(fakeConnection.getLastSql().sql).toBe('create table users (external_id varchar(36) not null)');
   });
 
   test('should create table with uuid column with default value', async () => {
@@ -35,9 +33,7 @@ describe('SQLite Schema Grammar', () => {
     await fakeConnection.getSchema().createTable('users', (table: Blueprint) => {
       table.uuid('external_id').nullable();
     });
-    expect(fakeConnection.getLastSql().sql).toBe(
-      'create table users (external_id varchar(36) null)'
-    );
+    expect(fakeConnection.getLastSql().sql).toBe('create table users (external_id varchar(36) null)');
   });
 
   test('should create table with uuid column using getDefaultUuid()', async () => {

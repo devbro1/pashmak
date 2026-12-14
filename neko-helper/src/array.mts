@@ -223,10 +223,7 @@ export function last<T, D = T>(arr: T[], defaultValue?: D): T | D | undefined {
  * // Returns: []
  * ```
  */
-export function split<T>(
-  arr: T[],
-  sizeOrFunc: number | ((item: T, index: number) => boolean)
-): T[][] {
+export function split<T>(arr: T[], sizeOrFunc: number | ((item: T, index: number) => boolean)): T[][] {
   if (arr.length === 0) return [];
 
   if (typeof sizeOrFunc === 'number') {
@@ -459,10 +456,8 @@ export function deepMerge(
     }
 
     // Check if both values are plain objects (not arrays, null, or other objects)
-    const isSecondObject =
-      secondValue !== null && typeof secondValue === 'object' && !Array.isArray(secondValue);
-    const isFirstObject =
-      firstValue !== null && typeof firstValue === 'object' && !Array.isArray(firstValue);
+    const isSecondObject = secondValue !== null && typeof secondValue === 'object' && !Array.isArray(secondValue);
+    const isFirstObject = firstValue !== null && typeof firstValue === 'object' && !Array.isArray(firstValue);
 
     if (isFirstObject && isSecondObject) {
       // Both are objects - merge recursively

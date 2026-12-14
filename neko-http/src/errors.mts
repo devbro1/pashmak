@@ -402,9 +402,7 @@ export class HttpNetworkAuthenticationRequiredError extends HttpError {
 }
 
 export class BunNotAvailableError extends Error {
-  constructor(
-    message: string = 'Bun runtime is not available. Cannot use preferBun option when running on Node.js.'
-  ) {
+  constructor(message: string = 'Bun runtime is not available. Cannot use preferBun option when running on Node.js.') {
     super(message);
     this.name = 'BunNotAvailableError';
   }

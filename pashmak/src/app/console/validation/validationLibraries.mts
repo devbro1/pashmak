@@ -1,13 +1,9 @@
-import * as fs from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { Separator, select } from "@inquirer/prompts";
-import handlebars from "handlebars";
-import {
-  type ProviderOption,
-  resolveProvider,
-  type ServiceDefinition,
-} from "../project/projectOptions.mjs";
+import * as fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Separator, select } from '@inquirer/prompts';
+import handlebars from 'handlebars';
+import { type ProviderOption, resolveProvider, type ServiceDefinition } from '../project/projectOptions.mjs';
 
 /**
  * A validation library offered by `pashmak create project` and understood by
@@ -31,66 +27,64 @@ export type ValidationLibrary = ProviderOption & {
 };
 
 /** Value used when the project has no validation library. */
-export const NO_VALIDATION = "none";
+export const NO_VALIDATION = 'none';
 
 /** Value of the generic helper, where the project writes its own validation. */
-export const GENERIC_VALIDATION = "generic";
+export const GENERIC_VALIDATION = 'generic';
 
 const libraries: ValidationLibrary[] = [
   {
-    value: "yup",
-    name: "Yup",
-    description: "https://github.com/jquense/yup",
+    value: 'yup',
+    name: 'Yup',
+    description: 'https://github.com/jquense/yup',
     local: true,
     hasHelper: true,
-    packages: ["yup"],
+    packages: ['yup'],
   },
   {
-    value: "zod",
-    name: "Zod",
-    description: "https://zod.dev/",
+    value: 'zod',
+    name: 'Zod',
+    description: 'https://zod.dev/',
     local: true,
     hasHelper: true,
     // z.treeifyError(), used by the helper, needs zod 4
-    packages: ["zod@^4"],
+    packages: ['zod@^4'],
   },
   {
-    value: "ajv",
-    name: "Ajv",
-    description: "JSON Schema validator, https://ajv.js.org/",
+    value: 'ajv',
+    name: 'Ajv',
+    description: 'JSON Schema validator, https://ajv.js.org/',
     local: true,
     hasHelper: true,
-    packages: ["ajv", "ajv-formats"],
+    packages: ['ajv', 'ajv-formats'],
   },
   {
-    value: "typebox",
-    name: "TypeBox",
-    description:
-      "JSON Schema type builder, https://github.com/sinclairzx81/typebox",
+    value: 'typebox',
+    name: 'TypeBox',
+    description: 'JSON Schema type builder, https://github.com/sinclairzx81/typebox',
     local: true,
     hasHelper: true,
-    packages: ["typebox"],
+    packages: ['typebox'],
   },
   {
-    value: "valibot",
-    name: "Valibot",
-    description: "Modular schema library, https://valibot.dev/",
+    value: 'valibot',
+    name: 'Valibot',
+    description: 'Modular schema library, https://valibot.dev/',
     local: true,
     hasHelper: true,
-    packages: ["valibot"],
+    packages: ['valibot'],
   },
   {
     value: GENERIC_VALIDATION,
-    name: "Generic (write your own)",
-    description:
-      "Installs nothing; adds a ValidatedRequest template to fill in with your own validation",
+    name: 'Generic (write your own)',
+    description: 'Installs nothing; adds a ValidatedRequest template to fill in with your own validation',
     local: true,
     hasHelper: true,
   },
   {
     value: NO_VALIDATION,
-    name: "None",
-    description: "Do not add request validation",
+    name: 'None',
+    description: 'Do not add request validation',
     local: true,
     hasHelper: false,
   },
@@ -98,7 +92,7 @@ const libraries: ValidationLibrary[] = [
 
 /** The validation libraries, in the shape of a `create project` service. */
 export const validationService: ServiceDefinition<ValidationLibrary> = {
-  label: "validation",
+  label: 'validation',
   options: libraries,
   aliases: {},
   choices: () => [
@@ -106,13 +100,13 @@ export const validationService: ServiceDefinition<ValidationLibrary> = {
       .filter((l) => l.value !== NO_VALIDATION)
       .map(({ name, value, description }) => ({ name, value, description })),
     new Separator(),
-    { name: "None", value: NO_VALIDATION, description: "No validation" },
+    { name: 'None', value: NO_VALIDATION, description: 'No validation' },
   ],
 };
 
 /** Keys of all validation libraries, for help texts: `yup, zod, ..., none`. */
 export function validationLibraryKeys(): string {
-  return libraries.map((l) => l.value).join(", ");
+  return libraries.map((l) => l.value).join(', ');
 }
 
 /**
@@ -135,36 +129,29 @@ export function resolveValidationLibrary(value: string): ValidationLibrary {
  * @returns the library definition
  * @throws Error when the key is unknown
  */
-export async function chooseValidationLibrary(
-  given: string | undefined,
-): Promise<ValidationLibrary> {
+export async function chooseValidationLibrary(given: string | undefined): Promise<ValidationLibrary> {
   const value =
     given ??
     (await select({
-      message: "Select the validation library of this project",
+      message: 'Select the validation library of this project',
       choices: validationService.choices?.() ?? [],
     }));
   return resolveValidationLibrary(value);
 }
 
 async function templatesDir(): Promise<string> {
-  const dirname =
-    typeof __dirname === "string"
-      ? __dirname
-      : path.dirname(fileURLToPath(import.meta.url));
+  const dirname = typeof __dirname === 'string' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    path.join(dirname, "templates"),
+    path.join(dirname, 'templates'),
     // bundled cli running from dist/cjs/bin/
-    path.join(dirname, "../app/console/validation/templates"),
+    path.join(dirname, '../app/console/validation/templates'),
   ];
   for (const candidate of candidates) {
     try {
       if ((await fs.stat(candidate)).isDirectory()) return candidate;
     } catch {}
   }
-  throw new Error(
-    `validation templates not found in: ${candidates.join(", ")}`,
-  );
+  throw new Error(`validation templates not found in: ${candidates.join(', ')}`);
 }
 
 /**
@@ -178,14 +165,14 @@ async function templatesDir(): Promise<string> {
 export async function renderValidationTemplate(
   library: ValidationLibrary,
   file: string,
-  data: Record<string, unknown> = {},
+  data: Record<string, unknown> = {}
 ): Promise<string | undefined> {
   const tplPath = path.join(await templatesDir(), library.value, `${file}.tpl`);
   let raw: string;
   try {
-    raw = await fs.readFile(tplPath, "utf-8");
+    raw = await fs.readFile(tplPath, 'utf-8');
   } catch (e: any) {
-    if (e.code === "ENOENT") return undefined;
+    if (e.code === 'ENOENT') return undefined;
     throw e;
   }
   return handlebars.compile(raw, { noEscape: true })(data);

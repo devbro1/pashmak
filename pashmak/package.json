@@ -114,7 +114,6 @@
     "test:bun:coverage": "bun run --bun vitest run tests --coverage",
     "format": "biome check --write .",
     "prepare": "husky",
-    "prettier": "biome format --write .",
     "clean": "rm -rf dist",
     "cli": "tsx -r tsconfig-paths/register src/bin/pashmak_cli.ts"
   },

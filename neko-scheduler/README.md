@@ -258,9 +258,7 @@ scheduler.setContextWrapper(async (tickFunction: Function) => {
 scheduler
   .call(async () => {
     // Delete old records every day at 2 AM
-    const deleted = await database.query(
-      'DELETE FROM logs WHERE created_at < NOW() - INTERVAL 30 DAY'
-    );
+    const deleted = await database.query('DELETE FROM logs WHERE created_at < NOW() - INTERVAL 30 DAY');
     console.log(`Cleaned up ${deleted.affectedRows} old log entries`);
   })
   .setName('cleanup-old-logs')

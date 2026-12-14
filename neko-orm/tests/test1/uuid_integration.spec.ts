@@ -90,9 +90,7 @@ describe('uuid integration tests', () => {
     const preGeneratedId = log.id as string;
 
     // UUID must be present before any DB interaction
-    expect(preGeneratedId).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-    );
+    expect(preGeneratedId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 
     await log.save();
 

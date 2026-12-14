@@ -16,11 +16,7 @@ const BASE_CONFIG = {
   pollIntervalMs: 100,
 };
 
-async function waitFor(
-  condition: () => boolean | Promise<boolean>,
-  timeout = 10000,
-  interval = 100
-): Promise<void> {
+async function waitFor(condition: () => boolean | Promise<boolean>, timeout = 10000, interval = 100): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeout) {
     if (await condition()) return;
@@ -54,9 +50,7 @@ describe('AwsSqsTransport', () => {
     if (transport) {
       await transport.stopListening();
     }
-    const listResult = await cleanupClient.send(
-      new ListQueuesCommand({ QueueNamePrefix: testPrefix })
-    );
+    const listResult = await cleanupClient.send(new ListQueuesCommand({ QueueNamePrefix: testPrefix }));
     await Promise.all(
       (listResult.QueueUrls ?? []).map((queueUrl) =>
         cleanupClient.send(new DeleteQueueCommand({ QueueUrl: queueUrl })).catch(() => undefined)
@@ -118,9 +112,7 @@ describe('AwsSqsTransport', () => {
 
       await transport.dispatch('test', 'Prefixed Message');
 
-      const listResult = await cleanupClient.send(
-        new ListQueuesCommand({ QueueNamePrefix: `${testPrefix}test` })
-      );
+      const listResult = await cleanupClient.send(new ListQueuesCommand({ QueueNamePrefix: `${testPrefix}test` }));
       expect(listResult.QueueUrls?.length).toBeGreaterThan(0);
     });
 
@@ -153,9 +145,7 @@ describe('AwsSqsTransport', () => {
     test('should register a listener and resolve the queue URL', async () => {
       transport = new AwsSqsTransport({ ...BASE_CONFIG, queueNamePrefix: testPrefix });
 
-      await expect(
-        transport.registerListener('test-channel', async () => {})
-      ).resolves.not.toThrow();
+      await expect(transport.registerListener('test-channel', async () => {})).resolves.not.toThrow();
     });
 
     test('should replace existing listener for same channel', async () => {
@@ -256,8 +246,7 @@ describe('AwsSqsTransport', () => {
     });
 
     test('should pass channel and body to custom error handler', async () => {
-      const errorContexts: Array<{ error: Error; context: Record<string, string | undefined> }> =
-        [];
+      const errorContexts: Array<{ error: Error; context: Record<string, string | undefined> }> = [];
       transport = new AwsSqsTransport({
         ...BASE_CONFIG,
         queueNamePrefix: testPrefix,

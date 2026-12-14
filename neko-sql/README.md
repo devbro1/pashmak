@@ -227,16 +227,10 @@ const results = await query
   .get();
 
 // Left join
-const users = await query
-  .table('users')
-  .leftJoin('profiles', 'users.id', '=', 'profiles.user_id')
-  .get();
+const users = await query.table('users').leftJoin('profiles', 'users.id', '=', 'profiles.user_id').get();
 
 // Right join
-const data = await query
-  .table('orders')
-  .rightJoin('customers', 'orders.customer_id', '=', 'customers.id')
-  .get();
+const data = await query.table('orders').rightJoin('customers', 'orders.customer_id', '=', 'customers.id').get();
 
 // Multiple joins
 const results = await query
@@ -271,11 +265,7 @@ query.limit(10).offset(20); // Page 3, 10 items per page
 
 ```typescript
 // Group by
-const results = await query
-  .table('orders')
-  .select(['status', 'COUNT(*) as count'])
-  .groupBy('status')
-  .get();
+const results = await query.table('orders').select(['status', 'COUNT(*) as count']).groupBy('status').get();
 
 // Having clause
 const data = await query

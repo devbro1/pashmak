@@ -171,9 +171,7 @@ describe.each(getTransportsForTesting())(
         beforeEach(() => {
           // Spy on the private per-channel start method and prevent it from
           // running the real implementation (avoids network / polling loops).
-          channelStartSpy = vi
-            .spyOn(transport as any, perChannelMethod!)
-            .mockResolvedValue(undefined);
+          channelStartSpy = vi.spyOn(transport as any, perChannelMethod!).mockResolvedValue(undefined);
         });
 
         test('starts all registered channels when queueList is empty', async () => {
@@ -198,9 +196,7 @@ describe.each(getTransportsForTesting())(
           await transport.registerListener('channel-b', async () => {});
           await transport.startListening(['channel-a']);
 
-          const calledChannels: string[] = channelStartSpy.mock.calls.map(
-            (args: unknown[]) => args[0] as string
-          );
+          const calledChannels: string[] = channelStartSpy.mock.calls.map((args: unknown[]) => args[0] as string);
           expect(calledChannels).not.toContain('channel-b');
         });
 
@@ -218,9 +214,7 @@ describe.each(getTransportsForTesting())(
           await transport.startListening(['channel-a', 'channel-c']);
 
           expect(channelStartSpy).toHaveBeenCalledTimes(2);
-          const calledChannels: string[] = channelStartSpy.mock.calls.map(
-            (args: unknown[]) => args[0] as string
-          );
+          const calledChannels: string[] = channelStartSpy.mock.calls.map((args: unknown[]) => args[0] as string);
           expect(calledChannels).toContain('channel-a');
           expect(calledChannels).toContain('channel-c');
           expect(calledChannels).not.toContain('channel-b');

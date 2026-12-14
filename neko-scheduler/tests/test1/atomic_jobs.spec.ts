@@ -41,7 +41,12 @@ describe('atomic schedule jobs', () => {
 
     const scheduler = new Scheduler();
     scheduler.setAtomicLockHandler(lockHandler);
-    const schedule = scheduler.call(jobFn).setName('job2').atomic('job2', 30).setCronTime('* * * * * *').setRunOnStart(true);
+    const schedule = scheduler
+      .call(jobFn)
+      .setName('job2')
+      .atomic('job2', 30)
+      .setCronTime('* * * * * *')
+      .setRunOnStart(true);
     schedule.start();
 
     await new Promise((resolve) => setTimeout(resolve, 1100));
@@ -58,7 +63,12 @@ describe('atomic schedule jobs', () => {
 
     const scheduler = new Scheduler();
     scheduler.setAtomicLockHandler(lockHandler);
-    const schedule = scheduler.call(jobFn).setName('job3').atomic('job3', 30).setCronTime('* * * * * *').setRunOnStart(true);
+    const schedule = scheduler
+      .call(jobFn)
+      .setName('job3')
+      .atomic('job3', 30)
+      .setCronTime('* * * * * *')
+      .setRunOnStart(true);
     schedule.start();
 
     await new Promise((resolve) => setTimeout(resolve, 1100));

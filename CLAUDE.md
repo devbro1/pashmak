@@ -13,27 +13,28 @@ This is the **Pashmak** monorepo, a TypeScript-focused, ESM-first web framework 
 
 This repository is managed with **Yarn workspaces**. All packages live at the repo root:
 
-| Package | Description |
-|---|---|
-| `pashmak/` | Main CLI and framework scaffolding tool (`@devbro/pashmak`) |
-| `neko-cache/` | Caching providers (`@devbro/neko-cache`) |
-| `neko-config/` | Configuration management (`@devbro/neko-config`) |
-| `neko-context/` | Context management (`@devbro/neko-context`) |
-| `neko-helper/` | Helper utilities (`@devbro/neko-helper`) |
-| `neko-http/` | HTTP client (`@devbro/neko-http`) |
-| `neko-logger/` | Logging utilities (`@devbro/neko-logger`) |
-| `neko-mailer/` | Email handling (`@devbro/neko-mailer`) |
-| `neko-orm/` | Object-relational mapping (`@devbro/neko-orm`) |
-| `neko-queue/` | Queue management (`@devbro/neko-queue`) |
-| `neko-router/` | Routing utilities (`@devbro/neko-router`) |
-| `neko-scheduler/` | Task scheduling (`@devbro/neko-scheduler`) |
-| `neko-sql/` | SQL query builder (`@devbro/neko-sql`) |
-| `neko-storage/` | Storage providers (`@devbro/neko-storage`) |
-| `docs/` | Docusaurus documentation site |
-| `test-app/` | Integration test application |
-| `scripts/` | Build, test, bump, and publish scripts |
+| Package           | Description                                                 |
+| ----------------- | ----------------------------------------------------------- |
+| `pashmak/`        | Main CLI and framework scaffolding tool (`@devbro/pashmak`) |
+| `neko-cache/`     | Caching providers (`@devbro/neko-cache`)                    |
+| `neko-config/`    | Configuration management (`@devbro/neko-config`)            |
+| `neko-context/`   | Context management (`@devbro/neko-context`)                 |
+| `neko-helper/`    | Helper utilities (`@devbro/neko-helper`)                    |
+| `neko-http/`      | HTTP client (`@devbro/neko-http`)                           |
+| `neko-logger/`    | Logging utilities (`@devbro/neko-logger`)                   |
+| `neko-mailer/`    | Email handling (`@devbro/neko-mailer`)                      |
+| `neko-orm/`       | Object-relational mapping (`@devbro/neko-orm`)              |
+| `neko-queue/`     | Queue management (`@devbro/neko-queue`)                     |
+| `neko-router/`    | Routing utilities (`@devbro/neko-router`)                   |
+| `neko-scheduler/` | Task scheduling (`@devbro/neko-scheduler`)                  |
+| `neko-sql/`       | SQL query builder (`@devbro/neko-sql`)                      |
+| `neko-storage/`   | Storage providers (`@devbro/neko-storage`)                  |
+| `docs/`           | Docusaurus documentation site                               |
+| `test-app/`       | Integration test application                                |
+| `scripts/`        | Build, test, bump, and publish scripts                      |
 
 Each package follows a consistent layout:
+
 ```
 <package>/
   src/          # TypeScript source
@@ -116,6 +117,7 @@ Whenever you change the source code of a package (under its `src/` directory), *
 ### 5. Pull Request Checklist
 
 Before finalising a PR, verify:
+
 - [ ] Lint/Biome passes (`yarn format:check` from root)
 - [ ] Documentation updated (README and/or `docs/`)
 - [ ] Tests added or updated to cover changes

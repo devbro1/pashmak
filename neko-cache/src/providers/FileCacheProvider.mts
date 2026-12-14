@@ -1,8 +1,8 @@
 import type { JSONObject, JSONValue } from '@devbro/neko-helper';
 import * as fs from 'fs';
 import * as path from 'path';
+import type { LockHandle } from '../../../neko-helper/dist/cjs';
 import type { CacheProviderInterface } from '../CacheProviderInterface.mjs';
-import { LockHandle } from '../../../neko-helper/dist/cjs';
 
 /**
  * Configuration options for the file-based cache provider.
@@ -274,7 +274,7 @@ export class FileCacheProvider implements CacheProviderInterface {
   }
 
   async getLock(key: string, ttl: number): Promise<LockHandle | undefined> {
-    let c = await this.get('lock_' + key);
+    const c = await this.get('lock_' + key);
     if (c) {
       return undefined;
     }
@@ -283,7 +283,7 @@ export class FileCacheProvider implements CacheProviderInterface {
 
     return {
       isExpired: async () => {
-        let c = await this.get('lock_' + key);
+        const c = await this.get('lock_' + key);
         if (c) {
           return false;
         }

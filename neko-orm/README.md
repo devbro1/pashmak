@@ -495,10 +495,7 @@ const avgAge = await User.query().avg('age');
 const maxPrice = await Product.query().max('price');
 
 // Group by
-const usersByCountry = await User.query()
-  .select(['country', 'COUNT(*) as total'])
-  .groupBy('country')
-  .get();
+const usersByCountry = await User.query().select(['country', 'COUNT(*) as total']).groupBy('country').get();
 
 // Raw expressions
 const users = await User.query().whereRaw('DATE(created_at) = CURDATE()').get();

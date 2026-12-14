@@ -89,13 +89,7 @@ function play(): void {
   console.log(`Playing with ${animal.name}`);
 }
 
-const animals = [
-  new Animal('Cat'),
-  new Animal('Dog'),
-  new Animal('Tiger'),
-  new Animal('Lion'),
-  new Animal('Elephant'),
-];
+const animals = [new Animal('Cat'), new Animal('Dog'), new Animal('Tiger'), new Animal('Lion'), new Animal('Elephant')];
 
 // Each animal gets its own isolated context
 for (const animal of animals) {
@@ -338,13 +332,7 @@ await context_provider.run(async () => {
 
 ```typescript
 function isUser(value: unknown): value is User {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    'name' in value &&
-    'email' in value
-  );
+  return typeof value === 'object' && value !== null && 'id' in value && 'name' in value && 'email' in value;
 }
 
 const value = ctx().get('user');

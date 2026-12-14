@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Builtins, Cli } from "clipanion";
+import { Builtins, Cli } from 'clipanion';
 
 const args = process.argv.slice(2);
 const cli = new Cli({
@@ -9,7 +9,7 @@ const cli = new Cli({
   binaryVersion: `1.0.0`,
 });
 
-import { CreateProjectCommand } from "../app/console/project/CreateProjectCommand.mjs";
+import { CreateProjectCommand } from '../app/console/project/CreateProjectCommand.mjs';
 
 cli.register(Builtins.HelpCommand);
 cli.register(Builtins.VersionCommand);
@@ -23,6 +23,6 @@ cli
     process.exitCode ||= code;
   })
   .catch((err: any) => {
-    console.error("Fatal error:", err.message);
+    console.error('Fatal error:', err.message);
     process.exit(1);
   });
