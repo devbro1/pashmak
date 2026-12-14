@@ -393,6 +393,23 @@ describe("generated validation helpers", () => {
   });
 
   describe("generic", () => {
+    test("validators get the request part unconverted", async () => {
+      const helper = await loadHelper("generic");
+      const received: unknown[] = [];
+      const spy = (data: unknown) => {
+        received.push(data);
+        return data;
+      };
+      request.body = { age: 5, ok: true, name: "5", none: null };
+      request.query = { page: "2" };
+      await helper.ValidatedRequest(spy)();
+      await helper.ValidatedRequest(spy, "query")();
+      expect(received).toEqual([
+        { age: 5, ok: true, name: "5", none: null },
+        { page: "2" },
+      ]);
+    });
+
     test("formatValidationError returns the errors of a ValidationError", async () => {
       const helper = (await loadHelper("generic")) as Helper & {
         ValidationError: new (errors: Record<string, string[]>) => Error;

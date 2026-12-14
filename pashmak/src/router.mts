@@ -78,6 +78,10 @@ export function parseCookies(
  * - `headers`: request headers; names are lower case
  * - `cookies`: cookies parsed from the `Cookie` header
  *
+ * Values are not converted: a JSON body keeps its numbers and booleans, while
+ * form fields, params, query, headers and cookies are strings. Every
+ * validation helper validates exactly this value, whatever its library.
+ *
  * @param request - the current request
  * @param part - the part to return
  */

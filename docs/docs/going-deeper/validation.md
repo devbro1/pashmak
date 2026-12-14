@@ -31,6 +31,7 @@ The selected library gets its own helper, written to `src/helpers/validation.ts`
 
 Every helper behaves the same way:
 
+- **Every library gets the same input.** The helper reads the part with `getRequestPart(request, part)` from `@devbro/pashmak/router` and hands it to the library unchanged. The framework does not convert values: a JSON body keeps its numbers, booleans and `null`s (`{"age": 5}` gives the number `5`, `{"age": "5"}` the string `"5"`), while form posts (`multipart/form-data`, `x-www-form-urlencoded`), params, query, headers and cookies only carry strings. What happens next is up to the library, so the same request can pass with one library and fail with another: Yup casts `"5"` to a number, Zod only does so with `z.coerce`, and so on.
 - **Only validated values reach the controller.** Keys the schema does not list are dropped, in the body as well as in params, query, headers and cookies. They are not reported as errors. A schema that explicitly allows extra keys (`z.looseObject()`, `v.looseObject()`) keeps them.
 - **The body is an object or a string.** JSON and form posts give an object; a `text/plain` body is a string, so validate it with a string schema such as `z.string()` or `{ type: "string" }`. Errors about the value itself (not one of its fields) are reported under `root` (`errors` for Zod).
 
@@ -149,7 +150,7 @@ export class UserController extends BaseController {
 }
 ```
 
-Params, query, headers and cookies arrive as strings, so a schema that expects numbers or booleans has to convert them:
+Params, query, headers and cookies arrive as strings, as do the fields of form posts. A schema that expects numbers or booleans in them has to convert them. Each library does it its own way (the helpers do not convert JSON bodies or form posts):
 
 | Library | Converting strings                                                        |
 | ------- | ------------------------------------------------------------------------- |

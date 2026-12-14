@@ -180,6 +180,10 @@ describe("create project validation templates", () => {
         expect(helper).toContain('part: RequestPart = "body"');
         expect(helper).not.toMatch(/ValidatedRequest[A-Z]/);
         expect(helper).toContain("export function formatValidationError(");
+        // every library validates the same input, read by the framework
+        expect(helper.replace(/\s+/g, "")).toContain(
+          'getRequestPart(ctx().get<Request>("request"),part)',
+        );
         for (const spec of library.packages ?? []) {
           expect(helper).toContain(`from "${packageName(spec)}"`);
         }
