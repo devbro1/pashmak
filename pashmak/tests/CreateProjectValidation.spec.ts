@@ -14,6 +14,7 @@ import {
   vi,
 } from "vitest";
 import { CreateFeatureCommand } from "../src/app/console/generate/CreateFeatureCommand.mjs";
+import { GenerateControllerCommand } from "../src/app/console/generate/GenerateControllerCommand.mjs";
 import { CreateProjectCommand } from "../src/app/console/project/CreateProjectCommand.mjs";
 import {
   packageName,
@@ -278,12 +279,69 @@ describe("generators use the project validation library", () => {
     expect(out).toContain("this.service.create({})");
   });
 
+  const generateController = async (args: string[]) => {
+    const cli = new Cli();
+    cli.register(GenerateControllerCommand);
+    const originalCwd = process.cwd();
+    process.chdir(testDir);
+    try {
+      await cli.run(["generate", "controller", ...args]);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  };
+
+  test.each(libraries.map((l) => [l.value, l]))(
+    "generate controller --validation-library %s",
+    async (value, library) => {
+      await fs.rm(path.join(testDir, "src", "app", "controllers"), {
+        recursive: true,
+        force: true,
+      });
+      await generateController(["--validation-library", value, "blogPost"]);
+      const out = await fs.readFile(
+        path.join(
+          testDir,
+          "src",
+          "app",
+          "controllers",
+          "BlogPostController.ts",
+        ),
+        "utf-8",
+      );
+      expect(out).toContain("export class BlogPostController");
+      expect(out).toContain("export type CreateBlogPostType");
+      expect(
+        out.includes(
+          "@ValidatedRequest(createBlogPostValidation) body: CreateBlogPostType",
+        ),
+      ).toBe(library.hasHelper);
+      expect(
+        out.includes(
+          "@ValidatedRequest(updateBlogPostValidation) body: UpdateBlogPostType",
+        ),
+      ).toBe(library.hasHelper);
+    },
+  );
+
+  test("generate controller asks for the library when the flag is omitted", async () => {
+    vi.mocked(select).mockResolvedValueOnce("valibot");
+    await generateController(["Book"]);
+    const out = await fs.readFile(
+      path.join(testDir, "src", "app", "controllers", "BookController.ts"),
+      "utf-8",
+    );
+    expect(out).toContain('import * as v from "valibot";');
+    expect(out).toContain("@ValidatedRequest(createBookValidation)");
+  });
+
   test("create feature asks for the library when the flag is omitted", async () => {
     // a dependency in package.json must not decide anything
     await fs.writeFile(
       path.join(testDir, "package.json"),
       JSON.stringify({ dependencies: { yup: "^1.0.0" } }),
     );
+    vi.mocked(select).mockClear();
     vi.mocked(select).mockResolvedValueOnce("zod");
     const out = await createFeature([]);
     expect(select).toHaveBeenCalledTimes(1);
