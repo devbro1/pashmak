@@ -1,7 +1,7 @@
 name: merge-release
 
-# Merges the latest release branch (release/YYYY-MM-DD or releases/YYYY-MM-DD) into master:
-#   1. find the release branch with the most recent date in its name
+# Merges today's release branch (releases/YYYY-MM-DD or release/YYYY-MM-DD, UTC date) into master:
+#   1. find the release branch named after the current date; fail if it doesn't exist
 #   2. merge latest master into it (so it is tested against current master) and push it
 #   3. dispatch run-all-tests on the release branch and wait for it to pass
 #   4. fast-forward master to the tested commit
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: "Release branch to merge (default: latest release/YYYY-MM-DD or releases/YYYY-MM-DD)"
+        description: "Release branch to merge (default: releases/<today> or release/<today>, UTC)"
         type: string
         required: false
         default: ""
@@ -41,35 +41,36 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Find latest release branch
+      - name: Find release branch for current date
         id: find
         env:
           INPUT_BRANCH: ${{ inputs.branch }}
         run: |
           if [ -n "$INPUT_BRANCH" ]; then
-            branch="$INPUT_BRANCH"
+            candidates="$INPUT_BRANCH"
           else
-            # sort by the date part of the name, newest last
-            branch=$(git ls-remote --heads origin \
-              | awk '{print $2}' \
-              | sed 's#^refs/heads/##' \
-              | grep -E '^releases?/[0-9]{4}-[0-9]{2}-[0-9]{2}$' \
-              | awk -F/ '{print $2" "$0}' \
-              | sort \
-              | tail -n1 \
-              | cut -d' ' -f2 || true)
+            today=$(date -u +%Y-%m-%d)
+            candidates="releases/$today release/$today"
           fi
 
+          branch=""
+          for c in $candidates; do
+            if git ls-remote --exit-code --heads origin "refs/heads/$c" >/dev/null; then
+              branch="$c"
+              break
+            fi
+          done
+
           if [ -z "$branch" ]; then
-            echo "No release branch found; nothing to do."
-          else
-            echo "Latest release branch: $branch"
+            echo "::error::Release branch not found (looked for: $candidates)."
+            exit 1
           fi
+
+          echo "Release branch: $branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
       - name: Merge latest master into release branch
         id: sync
-        if: steps.find.outputs.branch != ''
         env:
           BRANCH: ${{ steps.find.outputs.branch }}
         run: |
