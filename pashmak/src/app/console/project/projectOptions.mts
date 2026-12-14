@@ -255,3 +255,128 @@ export function buildProviderChoices(
     ...service.options.filter((o) => !o.local).map(toChoice),
   ];
 }
+
+/** A fixed choice (executor, package manager, linter) of `create project`. */
+export type BasicOption = {
+  /** Key accepted on the command line and stored on the command. */
+  value: string;
+  /** Human readable name shown in the prompt. */
+  name: string;
+  /** Description shown in the prompt. */
+  description: string;
+};
+
+/** TypeScript executors offered by `create project` (`--executor`). */
+export const executorOptions: BasicOption[] = [
+  {
+    name: "Bun",
+    value: "bun",
+    description: "Fast all-in-one JavaScript runtime",
+  },
+  {
+    name: "TSX",
+    value: "tsx",
+    description: "TypeScript execute (tsx) - Node.js enhanced with esbuild",
+  },
+];
+
+/** Package managers offered by `create project` (`--package-manager`). */
+export const packageManagerOptions: BasicOption[] = [
+  {
+    name: "Yarn",
+    value: "yarn",
+    description: "Fast, reliable, and secure dependency management",
+  },
+  {
+    name: "npm",
+    value: "npm",
+    description: "Node package manager (default)",
+  },
+  {
+    name: "pnpm",
+    value: "pnpm",
+    description:
+      "Fast, disk space efficient package manager with a shared store",
+  },
+  {
+    name: "Bun",
+    value: "bun",
+    description: "Ultra-fast package manager built into Bun",
+  },
+];
+
+/** Linters offered by `create project` (`--linter`). */
+export const linterOptions: BasicOption[] = [
+  {
+    name: "Biome",
+    value: "biome",
+    description:
+      "Fast formatter and linter for JavaScript, TypeScript, and more",
+  },
+  {
+    name: "ESLint",
+    value: "eslint",
+    description: "Find and fix problems in your JavaScript code",
+  },
+  {
+    name: "Oxlint",
+    value: "oxlint",
+    description:
+      "Extremely fast JavaScript/TypeScript linter and formatter (oxlint + oxfmt)",
+  },
+];
+
+/**
+ * Checks a value passed on the command line against a list of fixed choices.
+ *
+ * @param label - name of the option, used in the error message
+ * @param options - allowed choices
+ * @param value - value given on the command line
+ * @returns the value, when it is one of the choices
+ * @throws Error when the value is not one of the choices
+ */
+export function resolveBasicOption(
+  label: string,
+  options: BasicOption[],
+  value: string,
+): string {
+  if (!options.some((o) => o.value === value)) {
+    throw new Error(
+      `unexpected ${label}: ${value}. Valid options are: ${options.map((o) => o.value).join(", ")}`,
+    );
+  }
+  return value;
+}
+
+/**
+ * Validates the executor and package manager given on the command line.
+ * The Bun executor always uses the Bun package manager.
+ *
+ * @param executor - value of `--executor`, if given
+ * @param packageManager - value of `--package-manager`, if given
+ * @throws Error when a value is unknown or the combination is not supported
+ */
+export function validateExecutorFlags(
+  executor: string | undefined,
+  packageManager: string | undefined,
+): void {
+  if (executor !== undefined) {
+    resolveBasicOption("executor", executorOptions, executor);
+  }
+  if (packageManager !== undefined) {
+    resolveBasicOption(
+      "package manager",
+      packageManagerOptions,
+      packageManager,
+    );
+  }
+  if (
+    executor === "bun" &&
+    packageManager !== undefined &&
+    packageManager !== "bun"
+  ) {
+    throw new Error(
+      `the bun executor always uses the bun package manager, got --package-manager ${packageManager}`,
+    );
+  }
+}

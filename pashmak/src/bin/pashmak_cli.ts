@@ -16,8 +16,12 @@ cli.register(Builtins.VersionCommand);
 cli.register(CreateProjectCommand);
 
 cli
-  .runExit(args)
-  .then(() => {})
+  .run(args)
+  .then((code) => {
+    // a command's catch() sets process.exitCode on failure; clipanion still
+    // reports 0 for errors handled by catch(), so keep the non-zero code
+    process.exitCode ||= code;
+  })
   .catch((err: any) => {
     console.error("Fatal error:", err.message);
     process.exit(1);
