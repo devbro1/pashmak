@@ -107,6 +107,12 @@ Whenever you change the source code of a package (under its `src/` directory), *
 - This is an **ESM-first** project — use `import`/`export`, not `require`/`module.exports`.
 - Run the linter before submitting changes: the repo uses **Biome** (configured at the root `biome.json`) for linting and formatting across all packages. Run `yarn format:check` from the root to check, or `yarn format` to auto-fix.
 - Tests use **vitest** — add or update tests for any changed logic.
+- **Naming conventions:**
+  - Variables, function/method names, parameters, class properties and object/option keys: `camelCase` (e.g. `allowedExtensions`, `rawBody`). Do **not** use `snake_case` for identifiers.
+  - Classes, interfaces, types and enums: `PascalCase`.
+  - Module-level constants and environment variable names: `UPPER_SNAKE_CASE` (e.g. `NODE_ENV`).
+  - Exceptions: identifiers that mirror external data (database column names, third-party payloads, user config keys) keep their original casing.
+  - When renaming a public `snake_case` API to `camelCase`, keep the old name as a `@deprecated` alias so existing users don't break.
 
 ### 4. Dependency Management
 

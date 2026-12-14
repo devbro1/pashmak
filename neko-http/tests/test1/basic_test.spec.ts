@@ -72,4 +72,18 @@ describe('general http server', () => {
     r = await s.options('/route3');
     expect(r.status).toBe(404);
   });
+
+  test('sets rawBody and keeps deprecated raw_body alias in sync', async () => {
+    const router = new Router();
+    router.addRoute(['GET'], '/raw', (req: Request) => {
+      return { hasRawBody: 'rawBody' in req, inSync: req.rawBody === req.raw_body };
+    });
+
+    const server = new HttpServer();
+    server.setRouter(router);
+
+    const r = await supertest(server.getHttpHanlder()).get('/raw');
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ hasRawBody: true, inSync: true });
+  });
 });

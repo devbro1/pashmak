@@ -21,7 +21,7 @@ export * from './errors.mjs';
 const isBunRuntime = (): boolean => typeof (globalThis as Record<string, unknown>).Bun !== 'undefined';
 
 export class HttpServer {
-  private https_certs: undefined | { key: string; cert: string } = undefined;
+  private httpsCerts: undefined | { key: string; cert: string } = undefined;
 
   constructor(
     private options: {
@@ -83,7 +83,8 @@ export class HttpServer {
         interpretNumericEntities: true,
       }) as Record<string, any>;
 
-      req.raw_body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+      req.rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+      req.raw_body = req.rawBody;
 
       if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
         if (
@@ -167,16 +168,16 @@ export class HttpServer {
           ctx().set('response', res);
           ctx().set('requestId', this.generateRequestId(req, res));
 
-          let compiled_route = this.router?.getCompiledRoute(req as Request, res);
+          let compiledRoute = this.router?.getCompiledRoute(req as Request, res);
 
-          if (req.method === 'OPTIONS' && compiled_route === undefined) {
-            compiled_route = await this.handleOptionsRequest(req as Request, res);
+          if (req.method === 'OPTIONS' && compiledRoute === undefined) {
+            compiledRoute = await this.handleOptionsRequest(req as Request, res);
           }
 
-          if (compiled_route === undefined) {
+          if (compiledRoute === undefined) {
             throw new HttpNotFoundError(`Route ${req.method} ${req.url} not found`);
           }
-          await compiled_route?.run();
+          await compiledRoute?.run();
         } catch (err) {
           await this.errorHandler(err as Error, req, res);
         }
@@ -191,7 +192,7 @@ export class HttpServer {
   }
 
   enableHttps(options: { key: string; cert: string }) {
-    this.https_certs = options;
+    this.httpsCerts = options;
   }
 
   private async bunHandler(bunReq: globalThis.Request): Promise<globalThis.Response> {
@@ -313,7 +314,7 @@ export class HttpServer {
       };
       return bunGlobal.Bun.serve({
         port,
-        tls: this.https_certs ? { key: this.https_certs.key, cert: this.https_certs.cert } : undefined,
+        tls: this.httpsCerts ? { key: this.httpsCerts.key, cert: this.httpsCerts.cert } : undefined,
         async fetch(req: globalThis.Request) {
           return me.bunHandler(req);
         },
@@ -323,16 +324,16 @@ export class HttpServer {
     let server: any;
 
     if (this.options.useHttp2) {
-      if (this.https_certs) {
+      if (this.httpsCerts) {
         server = createHttp2SecureServer(
-          this.https_certs,
+          this.httpsCerts,
           this.getHttpHanlder() as unknown as Parameters<typeof createHttp2SecureServer>[1]
         );
       } else {
         server = createHttp2Server(this.getHttpHanlder() as unknown as Parameters<typeof createHttp2Server>[0]);
       }
-    } else if (this.https_certs) {
-      server = createServerSecured(this.https_certs, this.getHttpHanlder());
+    } else if (this.httpsCerts) {
+      server = createServerSecured(this.httpsCerts, this.getHttpHanlder());
     } else {
       server = createServer(this.getHttpHanlder());
     }

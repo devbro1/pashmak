@@ -230,6 +230,27 @@ let project_configs = {
 
 If value of a config is a `Promise` it will be resolved at `load()` so the value is calculated only once.
 
+### Loader options
+
+`loadConfig(path, options)` and `new ConfigLoader(path, options)` accept:
+
+| Option               | Default                                                    | Description                                                  |
+| -------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
+| `allowedExtensions`  | `['.json', '.yml', '.yaml', '.js', '.mjs', '.ts', '.mts']` | Extensions to try, in order. Matching files are deep-merged. |
+| `loadOnlyFirstMatch` | `false`                                                    | Stop after the first file that exists.                       |
+| `nodeEnv`            | `process.env.NODE_ENV \|\| 'development'`                  | Environment used to pick `$<env>` overrides.                 |
+
+```ts
+const loader = new ConfigLoader('./config/databases', {
+  allowedExtensions: ['.json', '.yaml'],
+  loadOnlyFirstMatch: true,
+  nodeEnv: 'test',
+});
+const databases = await loader.load();
+```
+
+> The old snake_case option names (`allowed_extensions`, `load_only_first_match`, `node_env`) are still accepted but deprecated. If both forms are given, the camelCase one wins.
+
 ## API Reference
 
 ### `Config` Class

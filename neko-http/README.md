@@ -137,6 +137,7 @@ interface Request extends IncomingMessage {
   params: Record<string, string>; // URL parameters
   query: Record<string, string>; // Query string parameters
   body: any; // Parsed body (JSON/form)
+  rawBody?: string; // Raw body string (`raw_body` is a deprecated alias)
   files?: Record<string, File[]>; // Uploaded files
   headers: IncomingHttpHeaders; // Request headers
   method: string; // HTTP method

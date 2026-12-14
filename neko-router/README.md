@@ -674,6 +674,7 @@ interface Request {
   params?: Record<string, string>;
   query?: Record<string, any>;
   body?: any;
+  rawBody?: any; // `raw_body` is kept as a deprecated alias
   [key: string]: any;
 }
 

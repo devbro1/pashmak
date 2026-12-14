@@ -66,6 +66,12 @@ Each package has the structure:
 - **ESM first** — use `import`/`export`. Avoid CommonJS `require`.
 - **Linting:** [Biome](https://biomejs.dev/) — single `biome.json` at the repo root covers all packages. Run `yarn format:check` to check or `yarn format` to auto-fix.
 - **Testing:** vitest — add or update tests for all changed logic.
+- **Naming conventions:**
+  - Variables, function/method names, parameters, class properties and object/option keys: `camelCase` (e.g. `allowedExtensions`, `rawBody`). Do **not** use `snake_case` for identifiers.
+  - Classes, interfaces, types and enums: `PascalCase`.
+  - Module-level constants and environment variable names: `UPPER_SNAKE_CASE` (e.g. `NODE_ENV`).
+  - Exceptions: identifiers that mirror external data (database column names, third-party payloads, user config keys) keep their original casing.
+  - When renaming a public `snake_case` API to `camelCase`, keep the old name as a `@deprecated` alias so existing users don't break.
 - **Dependencies:** keep new dependencies minimal; prefer existing utilities already in the monorepo.
 
 ---

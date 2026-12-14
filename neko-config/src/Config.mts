@@ -74,14 +74,14 @@ export class Config {
 
   /**
    * Loads configuration data, replacing any existing configuration.
-   * @param new_config_data - The configuration data to load
+   * @param newConfigData - The configuration data to load
    */
-  public async load(new_config_data: Record<string, any>): Promise<void> {
+  public async load(newConfigData: Record<string, any>): Promise<void> {
     if (this.locked) {
       throw new Error('Config is locked and cannot be modified.');
     }
 
-    this.configs = Arr.deepClone(new_config_data);
+    this.configs = Arr.deepClone(newConfigData);
 
     // this.configs may contain $env references that need to be resolved
     // for these reference we want to remove them
@@ -140,23 +140,23 @@ export class Config {
   /**
    * Retrieves a configuration value using a JSONPath query.
    * @param key - JSONPath query string (e.g., '$.database.host')
-   * @param default_value - Default value to return if key is not found (default: undefined)
+   * @param defaultValue - Default value to return if key is not found (default: undefined)
    * @returns The configuration value or the default value
    */
   public get<K extends ConfigKey>(
     key: K,
-    default_value?: K extends keyof ConfigKeys ? ConfigKeys[K] : any
+    defaultValue?: K extends keyof ConfigKeys ? ConfigKeys[K] : any
   ): K extends keyof ConfigKeys ? ConfigKeys[K] : any {
     try {
       const results = JSONPath({ path: key as string, json: this.configs });
-      let rc = results.length > 0 ? results[0] : default_value;
+      let rc = results.length > 0 ? results[0] : defaultValue;
       if (typeof rc === 'function') {
         rc = rc();
       }
       return rc;
     } catch (error) {
       // @ts-expect-error
-      return default_value;
+      return defaultValue;
     }
   }
 
@@ -164,16 +164,16 @@ export class Config {
    * Retrieves a configuration value using a JSONPath query.
    * Returns the default value if the key is not found (does not throw an error).
    * @param key - JSONPath query string (e.g., '$.database.host')
-   * @param default_value - Default value to return if key is not found (default: undefined)
+   * @param defaultValue - Default value to return if key is not found (default: undefined)
    * @returns The configuration value or the default value
    */
   public getOrFail<K extends ConfigKey>(
     key: K,
-    default_value?: K extends keyof ConfigKeys ? ConfigKeys[K] : any
+    defaultValue?: K extends keyof ConfigKeys ? ConfigKeys[K] : any
   ): K extends keyof ConfigKeys ? ConfigKeys[K] : any {
     const results = JSONPath({ path: key as string, json: this.configs });
     // @ts-expect-error
-    return results.length > 0 ? results[0] : default_value;
+    return results.length > 0 ? results[0] : defaultValue;
   }
 
   /**
