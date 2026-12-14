@@ -144,6 +144,8 @@ async show(@Param("id") id: string) {
 }
 ```
 
+The value is URL-decoded and returned as is; it is `undefined` only when the parameter is absent.
+
 #### @Model(ModelClass, param_name?, model_field?)
 
 Automatically fetches a model instance based on a route parameter and injects it into the controller method:

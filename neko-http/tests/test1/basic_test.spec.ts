@@ -86,4 +86,29 @@ describe('general http server', () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ hasRawBody: true, inSync: true });
   });
+
+  test('route parameters are URL-decoded; invalid encoding is 400', async () => {
+    const router = new Router();
+    router.addRoute(['GET'], '/users/:name', (req: Request) => {
+      return req.params.name;
+    });
+    const server = new HttpServer();
+    server.setRouter(router);
+    const s = supertest(server.getHttpHanlder());
+
+    let r = await s.get('/users/john%20doe');
+    expect(r.status).toBe(200);
+    expect(r.text).toBe('john doe');
+
+    r = await s.get('/users/a%2Fb');
+    expect(r.status).toBe(200);
+    expect(r.text).toBe('a/b');
+
+    r = await s.get('/users/%E0%A4%A');
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('INVALID_ROUTE_PARAMETER');
+
+    r = await s.get('/users//');
+    expect(r.status).toBe(404);
+  });
 });

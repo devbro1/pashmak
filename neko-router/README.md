@@ -128,6 +128,8 @@ router.addRoute(['GET'], '/api/search/:category', async (req: Request, res: Resp
 });
 ```
 
+Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. Every parameter has at least one character: an empty segment such as `/users//` does not match. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (`statusCode` 400); `@devbro/neko-http` answers it with 400 Bad Request (`code: "INVALID_ROUTE_PARAMETER"`).
+
 ## Middleware
 
 ### Function Middleware
