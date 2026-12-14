@@ -3,3 +3,6 @@ dist
 coverage
 .env
 package-lock.json
+
+# validation helpers rendered by pashmak tests
+pashmak/tests/.generated

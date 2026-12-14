@@ -4,13 +4,47 @@ sidebar_position: 11
 
 # Validation
 
-Pashmak does not implement its own validation library. Instead, it provides built-in validation support through the `@ValidatedRequest` decorator, which integrates with popular validation libraries like Yup and Zod.
+Pashmak does not implement its own validation library. Instead, it provides validation support through the `@ValidatedRequest` decorator, which integrates with popular validation libraries.
 
-During creating a new pashmak project, you can choose to include validation support with Yup or Zod. Only the library you select is installed in your project: `@devbro/pashmak` itself does not depend on any validation library. If you did not include it during project creation, you can manually add validation support by installing the required packages and adjusting `src/helpers/validation.ts`.
+## Choosing a library
 
-if you decide to use Both Yup and Zod, you can do that as well:
+`pashmak create project` asks which validation library to use, or takes it from `--validation-library`:
+
+| Value  | Library                               | Installs |
+| ------ | ------------------------------------- | -------- |
+| `yup`  | [Yup](https://github.com/jquense/yup) | `yup`    |
+| `zod`  | [Zod](https://zod.dev/)               | `zod@^4` |
+| `none` | no request validation                 | nothing  |
+
+Only the library you select is installed in your project: `@devbro/pashmak` itself does not depend on any validation library.
+
+## How it is wired
+
+The selected library gets its own helper, written to `src/helpers/validation.ts`. Every helper exports the same two functions, so the rest of the project does not depend on which library you picked:
+
+- `ValidatedRequest(schema)`: a parameter decorator that validates the request body against `schema` (or a function returning a schema) and injects the validated value.
+- `formatValidationError(err)`: returns the `errors` payload of a 422 response when `err` is a validation error of that library, and `undefined` for any other error.
+
+The error handler in `src/initialize.ts` only calls `formatValidationError()`. With `none`, no helper is written and the error handler has no validation branch.
+
+The helper is your code: change it as you like, for example to report errors in another shape.
+
+## Code generators
+
+`pashmak create feature --validations` and `pashmak generate controller` write create/update schemas for the project's library. The library is detected from the dependencies in `package.json`; pass `--validation-library <name>` to choose it yourself.
+
+## Switching or combining libraries
+
+To switch libraries, install the new one and replace `src/helpers/validation.ts` with a helper for it that exports `ValidatedRequest` and `formatValidationError`. The helper templates live in the pashmak package under `src/app/console/validation/templates/<library>/helper.ts.tpl`.
+
+If you decide to use both Yup and Zod, you can do that as well:
 
 ```ts
+import { ctx } from "@devbro/pashmak/context";
+import { createParamDecorator, type Request } from "@devbro/pashmak/router";
+import * as yup from "yup";
+import { z, ZodError } from "zod";
+
 export function ValidatedRequest(
   validationRules:
     | yup.ObjectSchema<any>
@@ -25,20 +59,35 @@ export function ValidatedRequest(
         : validationRules;
     const requestBody = ctx().get<Request>("request").body;
 
-    // Check if it's a Zod schema by checking for parse method
-    if ("parse" in schema && typeof schema.parse === "function") {
+    if (schema instanceof z.ZodType) {
       return await schema.parseAsync(requestBody);
     }
 
-    // Otherwise, treat it as Yup schema
-    const rc = await (schema as yup.ObjectSchema<any>)
+    return await schema
       .noUnknown()
       .validate(requestBody, { abortEarly: false });
-
-    return rc;
   });
 }
+
+export function formatValidationError(err: unknown): unknown {
+  if (err instanceof ZodError) {
+    return z.treeifyError(err);
+  }
+  if (err instanceof yup.ValidationError) {
+    return Object.fromEntries(err.inner.map((e) => [e.path, e.message]));
+  }
+  return undefined;
+}
 ```
+
+## Adding support for another library
+
+Each library is self-contained, so adding one does not touch the code of the others:
+
+1. Add an entry to the registry in `pashmak/src/app/console/validation/validationLibraries.mts` with its key, prompt text and the packages to install.
+2. Add `templates/<key>/helper.ts.tpl`, exporting `ValidatedRequest` and `formatValidationError`.
+3. Add `templates/<key>/schemas.ts.tpl`, exporting `create<Name>Validation`, `update<Name>Validation`, `Create<Name>Type` and `Update<Name>Type`.
+4. Add a valid/invalid schema for it in `pashmak/tests/ValidationHelpers.spec.ts`; the other tests pick the new entry up from the registry.
 
 ## Using Yup Validation
 
@@ -149,53 +198,42 @@ async update(@ValidatedRequest(validationFunc) data: any) {
 
 ## Error Handling
 
-When validation fails, it is expected that an error is thrown. You can catch these errors in your httpServer error handler. Import the error classes of the library you use (`import { z, ZodError } from "zod";` and/or `import * as yup from "yup";`). The Zod handler uses `z.treeifyError()`, which needs Zod 4; new projects install `zod@^4`.
+When validation fails, the helper throws the library's own error. The error handler in `src/initialize.ts` asks the helper to format it and answers with status 422:
 
 ```ts
 // src/initialize.ts
+import { formatValidationError } from "@/helpers/validation";
 
 httpServer().setErrorHandler(async (err: Error, req: any, res: any) => {
   if (err instanceof HttpError) {
     res.writeHead(err.statusCode, { "Content-Type": "application/json" });
-    res.write(JSON.stringify({ message: err.message, error: err.code }));
+    res.end(JSON.stringify({ message: err.message, error: err.code }));
     logger().warn({ msg: "HttpError: " + err.message, err });
     return;
-  } else if (err instanceof ZodError) {
+  }
+
+  const validationErrors = formatValidationError(err);
+  if (validationErrors !== undefined) {
     res.writeHead(422, { "Content-Type": "application/json" });
-    // full error tree: { errors: [...], properties: { field: { errors: [...] } } }
-    const errors = z.treeifyError(err);
-
-    res.write(JSON.stringify({ message: "validation error", errors }));
-    logger().warn({ msg: "ZodError: " + err.message, err });
-    return;
-  } else if (err instanceof yup.ValidationError) {
-    res.writeHead(422, { "Content-Type": "application/json" });
-    const errs: any = {};
-    err.inner.forEach((e: yup.ValidationError) => {
-      // Sanitize sensitive fields
-      const sanitizedParams = { ...e.params };
-      if (/passw/i.test(e.path!)) {
-        sanitizedParams.value = "******";
-        sanitizedParams.originalValue = "******";
-      }
-
-      errs[e.path!] = {
-        type: e.type,
-        message: e.message,
-        params: sanitizedParams,
-      };
-    });
-
-    res.write(JSON.stringify({ message: "validation error", errors: errs }));
+    res.end(
+      JSON.stringify({ message: "validation error", errors: validationErrors }),
+    );
     logger().warn({ msg: "ValidationError: " + err.message, err });
     return;
-  } else {
-    logger().error({ msg: "Error: " + err.message, err });
   }
+
+  logger().error({ msg: "Error: " + err.message, err });
   res.writeHead(500, { "Content-Type": "" });
-  res.write(JSON.stringify({ error: "Internal Server Error" }));
+  res.end(JSON.stringify({ error: "Internal Server Error" }));
 });
 ```
+
+The `errors` payload depends on the library:
+
+| Library | `errors`                                                                                       |
+| ------- | ---------------------------------------------------------------------------------------------- |
+| Yup     | `{ "<path>": { type, message, params } }`; values of fields named like `password` are masked   |
+| Zod     | the `z.treeifyError()` tree: `{ errors: [...], properties: { "<field>": { errors: [...] } } }` |
 
 ## Validation Best Practices
 
