@@ -1,4 +1,5 @@
 import { Separator } from "@inquirer/prompts";
+import { Cli } from "clipanion";
 import * as fs from "fs/promises";
 import os from "os";
 import path from "path";
@@ -7,9 +8,14 @@ import { CreateProjectCommand } from "../src/app/console/project/CreateProjectCo
 import {
   buildProviderChoices,
   cacheService,
+  executorOptions,
+  linterOptions,
+  packageManagerOptions,
   queueService,
+  resolveBasicOption,
   resolveProvider,
   storageService,
+  validateExecutorFlags,
 } from "../src/app/console/project/projectOptions.mjs";
 
 const configDir = path.join(
@@ -113,5 +119,100 @@ describe("create project config templates", () => {
     const out = await render("storages.ts", { storage_provider });
     expect(out).toContain(expected);
     expect(out.includes("import path")).toBe(storage_provider === "local");
+  });
+});
+
+describe("create project executor, package manager and linter flags", () => {
+  test("resolveBasicOption accepts known values and rejects others", () => {
+    expect(resolveBasicOption("linter", linterOptions, "oxlint")).toBe(
+      "oxlint",
+    );
+    expect(() => resolveBasicOption("linter", linterOptions, "tslint")).toThrow(
+      "unexpected linter: tslint. Valid options are: biome, eslint, oxlint",
+    );
+  });
+
+  test("validateExecutorFlags checks values and the bun combination", () => {
+    expect(() => validateExecutorFlags(undefined, undefined)).not.toThrow();
+    expect(() => validateExecutorFlags("tsx", "pnpm")).not.toThrow();
+    expect(() => validateExecutorFlags("bun", "bun")).not.toThrow();
+    expect(() => validateExecutorFlags(undefined, "npm")).not.toThrow();
+    expect(() => validateExecutorFlags("node", undefined)).toThrow(
+      /unexpected executor: node/,
+    );
+    expect(() => validateExecutorFlags("tsx", "cnpm")).toThrow(
+      /unexpected package manager: cnpm/,
+    );
+    expect(() => validateExecutorFlags("bun", "npm")).toThrow(
+      /bun executor always uses the bun package manager/,
+    );
+  });
+
+  test("offers the expected choices", () => {
+    const values = (o: { value: string }[]) => o.map((x) => x.value);
+    expect(values(executorOptions)).toEqual(["bun", "tsx"]);
+    expect(values(packageManagerOptions)).toEqual([
+      "yarn",
+      "npm",
+      "pnpm",
+      "bun",
+    ]);
+    expect(values(linterOptions)).toEqual(["biome", "eslint", "oxlint"]);
+  });
+
+  const parse = (args: string[]) => {
+    const cli = new Cli();
+    cli.register(CreateProjectCommand);
+    return cli.process(["create", "project", ...args]) as CreateProjectCommand;
+  };
+
+  test("parses --path, --executor, --package-manager and --linter", () => {
+    const cmd = parse([
+      "--path",
+      "./my-app",
+      "--executor",
+      "tsx",
+      "--package-manager",
+      "pnpm",
+      "--linter",
+      "eslint",
+    ]);
+    expect(cmd.pathFlag).toBe("./my-app");
+    expect(cmd.executor).toBe("tsx");
+    expect(cmd.packageManager).toBe("pnpm");
+    expect(cmd.linter).toBe("eslint");
+    expect(() => cmd.validateFlags()).not.toThrow();
+  });
+
+  test("flags are undefined when omitted, so they are prompted", () => {
+    const cmd = parse([]);
+    expect(cmd.pathFlag).toBeUndefined();
+    expect(cmd.executor).toBeUndefined();
+    expect(cmd.packageManager).toBeUndefined();
+    expect(cmd.linter).toBeUndefined();
+  });
+
+  test("an invalid flag fails before the project folder is created", async () => {
+    const parent = await fs.mkdtemp(path.join(os.tmpdir(), "pashmak-flags-"));
+    try {
+      const target = path.join(parent, "app");
+      const cmd = parse(["--path", target, "--linter", "tslint"]);
+      await expect(cmd.execute()).rejects.toThrow(/unexpected linter: tslint/);
+      await expect(fs.stat(target)).rejects.toThrow();
+    } finally {
+      await fs.rm(parent, { recursive: true, force: true });
+    }
+  });
+
+  test("--path is used without prompting", async () => {
+    const parent = await fs.mkdtemp(path.join(os.tmpdir(), "pashmak-path-"));
+    try {
+      const cmd = parse(["--path", path.join(parent, "app")]);
+      await cmd.setupProjectPath();
+      expect(cmd.projectPath).toBe(path.join(parent, "app"));
+      expect((await fs.stat(cmd.projectPath)).isDirectory()).toBe(true);
+    } finally {
+      await fs.rm(parent, { recursive: true, force: true });
+    }
   });
 });
