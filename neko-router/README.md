@@ -666,6 +666,22 @@ route.addMiddleware([middleware1, middleware2]);
 route.addMiddleware(singleMiddleware);
 ```
 
+##### `hasMethod(method: string): boolean`
+
+Returns `true` if the route accepts the HTTP method.
+
+##### `matchPath(pathname: string): Record<string, string> | false`
+
+Matches a pathname (no query string) against the route without checking the method. Runs the route regex once and returns the URL-decoded params, or `false` when the path does not match. Throws `RouteParamDecodeError` on invalid percent-encoding.
+
+```ts
+route.matchPath('/api/users/42'); // { id: '42' }
+```
+
+### `getRequestPath(url?: string): string`
+
+Returns the pathname of a request URL (`/users/1?x=y` → `/users/1`). Plain paths are cut at `?`/`#` without building a `URL`; anything else (absolute URLs, `//` prefixes, dot segments, spaces, non-ASCII, ...) falls back to `new URL()`, so the result always equals `new URL(url, 'http://localhost').pathname`.
+
 ### Types
 
 ```ts
@@ -697,6 +713,8 @@ type Middleware = (req: Request, res: Response, next: Function) => Promise<any>;
 3. **Caching** - Cache route resolution results when possible
 4. **Async Operations** - Use async/await efficiently
 5. **Memory Management** - Clean up middleware state appropriately
+
+The router parses each request URL once (`getRequestPath`), skips routes whose method does not match before running any regex, runs each route regex at most once per request, and only calls `decodeURIComponent` on params that contain `%`. Run `yarn bench` in `neko-router` to measure.
 
 ## Contributing
 
