@@ -65,7 +65,7 @@ export function parseCookies(
 }
 
 /**
- * Returns one part of a request, as used by the `ValidatedRequest*`
+ * Returns one part of a request, as used by the `ValidatedRequest`
  * decorators of `src/helpers/validation.ts`.
  *
  * - `body`: the parsed body
