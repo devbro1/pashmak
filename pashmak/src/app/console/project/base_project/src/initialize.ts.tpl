@@ -12,6 +12,9 @@ import { HttpError } from "@devbro/pashmak/http";
 {{#if (eq validation_library "yup")}}
 import * as yup from "yup";
 {{/if}}
+{{#if (eq validation_library "zod")}}
+import { z, ZodError } from "zod";
+{{/if}}
 import { Request, Response, Middleware } from "@devbro/neko-router";
 import { DatabaseProviderMiddleware } from "@devbro/pashmak/middlewares";
 
@@ -64,9 +67,9 @@ httpServer().setErrorHandler(async (err: Error, req: any, res: any) => {
     {{#if (eq validation_library "zod")}}
     } else if (err instanceof ZodError) {
       res.writeHead(422, { "Content-Type": "application/json" });
-      const { errors } = z.treeifyError(err);
+      const errors = z.treeifyError(err);
 
-      res.end(JSON.stringify({ message: "validation error", errors: errors }));
+      res.end(JSON.stringify({ message: "validation error", errors }));
       logger().warn({ msg: "ZodError: " + err.message, err });
       return;
     {{/if}}

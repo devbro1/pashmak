@@ -38,6 +38,19 @@ describe("create project validation templates", () => {
     }
   });
 
+  test("initialize.ts imports z and ZodError only when zod is selected", async () => {
+    const zod = await render("initialize.ts", "zod");
+    expect(zod).toContain('import { z, ZodError } from "zod";');
+    expect(zod).toContain("err instanceof ZodError");
+    // the whole error tree is returned, not only the root errors
+    expect(zod).toContain("const errors = z.treeifyError(err);");
+    for (const lib of ["yup", "none"]) {
+      expect(await render("initialize.ts", lib)).not.toMatch(
+        /from "zod"|ZodError/,
+      );
+    }
+  });
+
   test("pashmak does not depend on yup", async () => {
     const pkg = JSON.parse(
       await fs.readFile(path.join(__dirname, "../package.json"), "utf-8"),
