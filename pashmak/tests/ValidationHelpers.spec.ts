@@ -10,13 +10,17 @@ import {
 // The generated helpers read the request from the context and wrap the
 // validation in a parameter decorator. Mock both so the validation can be
 // run directly: ValidatedRequest(schema) returns the function that validates.
-const request: { body: unknown } = { body: undefined };
+const request: Record<string, any> = {};
 vi.mock("@devbro/pashmak/context", () => ({
   ctx: () => ({ get: () => request }),
 }));
-vi.mock("@devbro/pashmak/router", () => ({
-  createParamDecorator: (fn: () => unknown) => fn,
-}));
+vi.mock("@devbro/pashmak/router", async () => {
+  const { getRequestPart } = await import("../src/router.mjs");
+  return {
+    createParamDecorator: (fn: () => unknown) => fn,
+    getRequestPart,
+  };
+});
 
 /** Generated helpers are written here so they resolve this package's node_modules. */
 const generatedDir = path.join(__dirname, ".generated");
@@ -57,8 +61,46 @@ const schemas: Record<string, (helper: any) => Promise<unknown>> = {
   }),
 };
 
+/**
+ * Builds a `{ page: number }` schema that accepts the string `"2"`, as found
+ * in params, query, headers and cookies. Every library with a helper must
+ * have an entry.
+ */
+const pageSchemas: Record<string, (helper: any) => Promise<unknown>> = {
+  yup: async () => {
+    const yup = await import("yup");
+    return yup.object({ page: yup.number().required() });
+  },
+  zod: async () => {
+    const { z } = await import("zod");
+    return z.object({ page: z.coerce.number() });
+  },
+  valibot: async () => {
+    const v = await import("valibot");
+    return v.object({ page: v.pipe(v.string(), v.toNumber()) });
+  },
+  ajv: async () => ({
+    type: "object",
+    properties: { page: { type: "number" } },
+    required: ["page"],
+  }),
+  typebox: async () => {
+    const { Type } = await import("typebox");
+    return Type.Object({ page: Type.Number() });
+  },
+  generic: async () => (data: { page: string }) => ({
+    page: Number(data.page),
+  }),
+};
+
+type Decorator = (schema: unknown) => () => Promise<unknown>;
 type Helper = {
-  ValidatedRequest: (schema: unknown) => () => Promise<unknown>;
+  ValidatedRequest: Decorator;
+  ValidatedRequestBody: Decorator;
+  ValidatedRequestParams: Decorator;
+  ValidatedRequestQuery: Decorator;
+  ValidatedRequestHeaders: Decorator;
+  ValidatedRequestCookies: Decorator;
   formatValidationError: (err: unknown) => unknown;
 };
 
@@ -80,7 +122,7 @@ const helperLibraries = validationService.options
 
 describe("generated validation helpers", () => {
   beforeEach(() => {
-    request.body = undefined;
+    for (const key of Object.keys(request)) delete request[key];
   });
 
   afterAll(async () => {
@@ -89,6 +131,9 @@ describe("generated validation helpers", () => {
 
   test("every library with a helper is covered here", () => {
     expect(Object.keys(schemas).sort()).toEqual([...helperLibraries].sort());
+    expect(Object.keys(pageSchemas).sort()).toEqual(
+      [...helperLibraries].sort(),
+    );
   });
 
   describe.each(helperLibraries)("%s", (library) => {
@@ -125,6 +170,28 @@ describe("generated validation helpers", () => {
       expect(payload).toBeDefined();
       expect(JSON.stringify(payload)).toContain("name");
     });
+
+    test("ValidatedRequest is ValidatedRequestBody", async () => {
+      const helper = await loadHelper(library);
+      expect(helper.ValidatedRequest).toBe(helper.ValidatedRequestBody);
+    });
+
+    test.each([
+      ["ValidatedRequestParams", { params: { page: "2", id: "7" } }],
+      ["ValidatedRequestQuery", { query: { page: "2", sort: "name" } }],
+      ["ValidatedRequestHeaders", { headers: { page: "2", host: "x" } }],
+      ["ValidatedRequestCookies", { headers: { cookie: "page=2; sid=abc" } }],
+    ] as const)(
+      "%s reads its part and converts strings",
+      async (decorator, parts) => {
+        const helper = await loadHelper(library);
+        Object.assign(request, { body: { page: "9" } }, parts);
+        const result = (await helper[decorator](
+          await pageSchemas[library](helper),
+        )()) as { page: unknown };
+        expect(result.page).toBe(2);
+      },
+    );
 
     test("formatValidationError ignores other errors", async () => {
       const helper = await loadHelper(library);

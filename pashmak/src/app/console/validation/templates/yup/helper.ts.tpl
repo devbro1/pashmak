@@ -1,5 +1,10 @@
 import { ctx } from "@devbro/pashmak/context";
-import { createParamDecorator, type Request } from "@devbro/pashmak/router";
+import {
+  createParamDecorator,
+  getRequestPart,
+  type Request,
+  type RequestPart,
+} from "@devbro/pashmak/router";
 import * as yup from "yup";
 
 /** A Yup object schema, or a function returning one (built per request). */
@@ -8,24 +13,47 @@ export type ValidationSchema =
   | (() => yup.ObjectSchema<any>);
 
 /**
- * Validates the request body against a Yup schema and injects the result.
- * Unknown keys are rejected and every error is reported, not only the first.
+ * Builds a decorator that validates one part of the request with Yup.
+ * Unknown keys are rejected in the body and removed from the other parts
+ * (which always carry extra keys, such as headers). Strings are cast to the
+ * schema types, so `yup.number()` accepts `"5"` from a query string.
+ * Every error is reported, not only the first.
+ */
+function validated(part: RequestPart) {
+  return (validationRules: ValidationSchema): ParameterDecorator =>
+    createParamDecorator(async () => {
+      const schema =
+        typeof validationRules === "function" ? validationRules() : validationRules;
+      const data = getRequestPart(ctx().get<Request>("request"), part);
+
+      if (part === "body") {
+        return await schema.noUnknown().validate(data, { abortEarly: false });
+      }
+      return await schema.validate(data, { abortEarly: false, stripUnknown: true });
+    });
+}
+
+/**
+ * Validates the request body and injects the validated value.
  *
  * @param validationRules - the schema, or a function returning it
  */
-export function ValidatedRequest(
-  validationRules: ValidationSchema,
-): ParameterDecorator {
-  return createParamDecorator(async () => {
-    const schema =
-      typeof validationRules === "function" ? validationRules() : validationRules;
-    const requestBody = ctx().get<Request>("request").body;
+export const ValidatedRequestBody = validated("body");
 
-    return await schema
-      .noUnknown()
-      .validate(requestBody, { abortEarly: false });
-  });
-}
+/** Validates the route parameters (e.g. `:id`) and injects the validated value. */
+export const ValidatedRequestParams = validated("params");
+
+/** Validates the parsed query string and injects the validated value. */
+export const ValidatedRequestQuery = validated("query");
+
+/** Validates the request headers (lower case names) and injects the validated value. */
+export const ValidatedRequestHeaders = validated("headers");
+
+/** Validates the cookies of the `Cookie` header and injects the validated value. */
+export const ValidatedRequestCookies = validated("cookies");
+
+/** Same as {@link ValidatedRequestBody}. */
+export const ValidatedRequest = ValidatedRequestBody;
 
 /**
  * Builds the `errors` payload of a 422 response from a validation error.
