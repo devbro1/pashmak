@@ -38,6 +38,10 @@ const schemas: Record<string, () => Promise<unknown>> = {
     const { Type } = await import("typebox");
     return Type.Object({ name: Type.String({ minLength: 2 }) });
   },
+  valibot: async () => {
+    const v = await import("valibot");
+    return v.object({ name: v.pipe(v.string(), v.minLength(2)) });
+  },
   ajv: async () => ({
     type: "object",
     properties: { name: { type: "string", minLength: 2 } },
@@ -198,6 +202,53 @@ describe("generated validation helpers", () => {
         email: ['must match format "email"'],
         "address.city": ["is required"],
         "address.zip": ["is required"],
+      });
+    });
+  });
+
+  describe("valibot", () => {
+    test("removes unknown keys and reports nested errors by path", async () => {
+      const v = await import("valibot");
+      const helper = await loadHelper("valibot");
+      const schema = v.object({
+        email: v.pipe(v.string(), v.email()),
+        address: v.object({ city: v.string() }),
+      });
+
+      request.body = { email: "a@b.co", address: { city: "Tehran" }, extra: 1 };
+      await expect(helper.ValidatedRequest(schema)()).resolves.toEqual({
+        email: "a@b.co",
+        address: { city: "Tehran" },
+      });
+
+      request.body = { email: "nope", address: {} };
+      const err = await helper
+        .ValidatedRequest(schema)()
+        .catch((e: unknown) => e);
+      const payload = helper.formatValidationError(err) as {
+        nested: Record<string, string[]>;
+      };
+      expect(Object.keys(payload.nested).sort()).toEqual([
+        "address.city",
+        "email",
+      ]);
+    });
+
+    test("accepts async schemas", async () => {
+      const v = await import("valibot");
+      const helper = await loadHelper("valibot");
+      const schema = v.objectAsync({
+        name: v.pipeAsync(
+          v.string(),
+          v.checkAsync(async (name) => name !== "taken", "name is taken"),
+        ),
+      });
+      request.body = { name: "taken" };
+      const err = await helper
+        .ValidatedRequest(schema)()
+        .catch((e: unknown) => e);
+      expect(helper.formatValidationError(err)).toEqual({
+        nested: { name: ["name is taken"] },
       });
     });
   });
