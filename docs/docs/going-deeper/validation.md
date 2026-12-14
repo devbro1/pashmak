@@ -10,12 +10,13 @@ Pashmak does not implement its own validation library. Instead, it provides vali
 
 `pashmak create project` asks which validation library to use, or takes it from `--validation-library`:
 
-| Value  | Library                                  | Installs             |
-| ------ | ---------------------------------------- | -------------------- |
-| `yup`  | [Yup](https://github.com/jquense/yup)    | `yup`                |
-| `zod`  | [Zod](https://zod.dev/)                  | `zod@^4`             |
-| `ajv`  | [Ajv](https://ajv.js.org/) (JSON Schema) | `ajv`, `ajv-formats` |
-| `none` | no request validation                    | nothing              |
+| Value     | Library                                            | Installs             |
+| --------- | -------------------------------------------------- | -------------------- |
+| `yup`     | [Yup](https://github.com/jquense/yup)              | `yup`                |
+| `zod`     | [Zod](https://zod.dev/)                            | `zod@^4`             |
+| `ajv`     | [Ajv](https://ajv.js.org/) (JSON Schema)           | `ajv`, `ajv-formats` |
+| `typebox` | [TypeBox](https://github.com/sinclairzx81/typebox) | `typebox`            |
+| `none`    | no request validation                              | nothing              |
 
 Only the library you select is installed in your project: `@devbro/pashmak` itself does not depend on any validation library.
 
@@ -232,6 +233,33 @@ A function returning the schema works as well. Ajv caches compiled schemas by ob
 
 Invalid bodies throw the helper's `ValidationError`, which keeps Ajv's `errors` array.
 
+## Using TypeBox Validation
+
+[TypeBox](https://github.com/sinclairzx81/typebox) builds JSON Schemas with a TypeScript API and infers their static types. The helper validates a copy of the body: `default` values are applied and properties not in the schema are removed before the body is checked.
+
+```ts
+import { type Static, Type } from "typebox";
+import { BaseController, Controller, Post } from "@devbro/pashmak/router";
+import { ValidatedRequest } from "@/helpers/validation";
+
+const createUserSchema = Type.Object({
+  name: Type.String({ minLength: 2, maxLength: 100 }),
+  email: Type.String({ format: "email" }),
+  role: Type.Optional(Type.String({ default: "user" })),
+});
+type CreateUser = Static<typeof createUserSchema>;
+
+@Controller("/api/v1/users")
+export class UserController extends BaseController {
+  @Post()
+  async create(@ValidatedRequest(createUserSchema) data: CreateUser) {
+    return await User.create(data);
+  }
+}
+```
+
+Invalid bodies throw the helper's `ValidationError`, which keeps the errors returned by `Value.Errors()`.
+
 ## Error Handling
 
 When validation fails, the helper throws the library's own error. The error handler in `src/initialize.ts` asks the helper to format it and answers with status 422:
@@ -271,6 +299,7 @@ The `errors` payload depends on the library:
 | Yup     | `{ "<path>": { type, message, params } }`; values of fields named like `password` are masked   |
 | Zod     | the `z.treeifyError()` tree: `{ errors: [...], properties: { "<field>": { errors: [...] } } }` |
 | Ajv     | messages by field path: `{ "address.city": ["must be string"] }`; `root` for the body itself   |
+| TypeBox | messages by field path, like Ajv; missing properties are reported as `is required`             |
 
 ## Validation Best Practices
 
