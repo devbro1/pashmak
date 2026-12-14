@@ -9,7 +9,9 @@ import { httpServer, logger } from "@devbro/pashmak/facades";
 import { registerQueueListeners } from "@/app/queues";
 import { HttpError } from "@devbro/pashmak/http";
 
+{{#if (eq validation_library "yup")}}
 import * as yup from "yup";
+{{/if}}
 import { Request, Response, Middleware } from "@devbro/neko-router";
 import { DatabaseProviderMiddleware } from "@devbro/pashmak/middlewares";
 
