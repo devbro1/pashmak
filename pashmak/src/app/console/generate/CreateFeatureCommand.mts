@@ -193,6 +193,8 @@ export class CreateFeatureCommand extends Command {
       withModel: this.withModel,
       withQueryScopes: this.withQueryScopes,
       withValidations: this.withValidations,
+      // the controller validates requests only when the library has a helper
+      validationHelper: validationLibrary?.hasHelper ?? false,
       withQueue: this.withQueue,
       withCron: this.withCron,
       withMigration: this.withMigration,

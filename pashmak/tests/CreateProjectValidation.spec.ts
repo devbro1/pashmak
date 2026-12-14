@@ -231,6 +231,53 @@ describe("generators use the project validation library", () => {
     },
   );
 
+  test.each(libraries.map((l) => [l.value, l]))(
+    "create feature --controller --validations uses the %s schemas",
+    async (value, library) => {
+      await createFeature(["--controller", "--validation-library", value]);
+      const out = await fs.readFile(
+        path.join(
+          testDir,
+          "src",
+          "app",
+          "features",
+          "book",
+          "BookController.ts",
+        ),
+        "utf-8",
+      );
+      const uses = [
+        'import { ValidatedRequest } from "@/helpers/validation";',
+        "@ValidatedRequest(createBookValidation) body: CreateBookType",
+        "@ValidatedRequest(updateBookValidation) body: UpdateBookType",
+        "this.service.create(body)",
+        "this.service.update(id, body)",
+      ];
+      for (const text of uses) {
+        expect(out.includes(text)).toBe(library.hasHelper);
+      }
+      expect(out.includes("this.service.create({})")).toBe(!library.hasHelper);
+    },
+  );
+
+  test("create feature --controller without --validations does not validate", async () => {
+    const cli = new Cli();
+    cli.register(CreateFeatureCommand);
+    const originalCwd = process.cwd();
+    process.chdir(testDir);
+    try {
+      await cli.run(["create", "feature", "--controller", "Book"]);
+    } finally {
+      process.chdir(originalCwd);
+    }
+    const out = await fs.readFile(
+      path.join(testDir, "src", "app", "features", "book", "BookController.ts"),
+      "utf-8",
+    );
+    expect(out).not.toContain("ValidatedRequest");
+    expect(out).toContain("this.service.create({})");
+  });
+
   test("create feature asks for the library when the flag is omitted", async () => {
     // a dependency in package.json must not decide anything
     await fs.writeFile(
