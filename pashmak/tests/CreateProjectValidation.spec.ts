@@ -17,11 +17,13 @@ import { CreateFeatureCommand } from "../src/app/console/generate/CreateFeatureC
 import { GenerateControllerCommand } from "../src/app/console/generate/GenerateControllerCommand.mjs";
 import { CreateProjectCommand } from "../src/app/console/project/CreateProjectCommand.mjs";
 import {
-  packageName,
   renderValidationTemplate,
   resolveValidationLibrary,
   validationService,
 } from "../src/app/console/validation/validationLibraries.mjs";
+
+/** `zod@^4` -> `zod`: the name of a package in a registry entry. */
+const withoutVersion = (spec: string) => spec.replace(/(?<=.)@.*$/, "");
 
 // generators ask for the library when --validation-library is omitted
 vi.mock("@inquirer/prompts", async (importOriginal) => ({
@@ -72,12 +74,6 @@ describe("validation library registry", () => {
       expect(library.packages ?? []).toEqual([]);
     }
   });
-
-  test("packageName strips version ranges", () => {
-    expect(packageName("zod@^4")).toBe("zod");
-    expect(packageName("yup")).toBe("yup");
-    expect(packageName("@scope/pkg@1.2.3")).toBe("@scope/pkg");
-  });
 });
 
 describe("create project validation templates", () => {
@@ -112,7 +108,7 @@ describe("create project validation templates", () => {
       const out = await renderInitialize(value);
       for (const other of libraries) {
         for (const spec of other.packages ?? []) {
-          expect(out).not.toContain(`from "${packageName(spec)}"`);
+          expect(out).not.toContain(`from "${withoutVersion(spec)}"`);
         }
       }
       expect(
@@ -151,7 +147,7 @@ describe("create project validation templates", () => {
           'getRequestPart(ctx().get<Request>("request"),part)',
         );
         for (const spec of library.packages ?? []) {
-          expect(helper).toContain(`from "${packageName(spec)}"`);
+          expect(helper).toContain(`from "${withoutVersion(spec)}"`);
         }
       }
     },
@@ -172,7 +168,7 @@ describe("create project validation templates", () => {
     );
     for (const library of libraries) {
       for (const spec of library.packages ?? []) {
-        expect(pkg.dependencies?.[packageName(spec)]).toBeUndefined();
+        expect(pkg.dependencies?.[withoutVersion(spec)]).toBeUndefined();
       }
     }
     expect(pkg.devDependencies?.["@types/yup"]).toBeUndefined();
@@ -227,7 +223,7 @@ describe("generators use the project validation library", () => {
       );
       // schemas import the main package of the library
       if (library.packages?.length) {
-        expect(out).toContain(`from "${packageName(library.packages[0])}"`);
+        expect(out).toContain(`from "${withoutVersion(library.packages[0])}"`);
       }
     },
   );

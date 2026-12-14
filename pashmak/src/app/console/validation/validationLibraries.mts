@@ -127,15 +127,6 @@ export function resolveValidationLibrary(value: string): ValidationLibrary {
 }
 
 /**
- * Strips the version range from a package spec (`zod@^4` -> `zod`,
- * `@scope/pkg@1` -> `@scope/pkg`).
- */
-export function packageName(spec: string): string {
-  const at = spec.indexOf("@", 1);
-  return at === -1 ? spec : spec.slice(0, at);
-}
-
-/**
  * Picks the validation library for a code generator: the value given with
  * `--validation-library`, or the answer to a prompt when none is given.
  * Nothing is guessed from the project (its `package.json` or files).
