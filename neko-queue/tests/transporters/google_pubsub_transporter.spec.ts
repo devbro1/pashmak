@@ -31,7 +31,10 @@ vi.mock('@google-cloud/pubsub', () => {
   };
 
   return {
-    PubSub: vi.fn(() => mockPubSub),
+    // biome-ignore lint/complexity/useArrowFunction: called with `new`, so it must not be an arrow function
+    PubSub: vi.fn(function () {
+      return mockPubSub;
+    }),
   };
 });
 

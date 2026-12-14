@@ -22,7 +22,10 @@ vi.mock('@azure/service-bus', () => {
   };
 
   return {
-    ServiceBusClient: vi.fn(() => mockClient),
+    // biome-ignore lint/complexity/useArrowFunction: called with `new`, so it must not be an arrow function
+    ServiceBusClient: vi.fn(function () {
+      return mockClient;
+    }),
   };
 });
 
