@@ -51,7 +51,7 @@ The command prompts for the project path, git, executor, package manager, linter
 pashmak create project --git --cache-provider memory --queue-provider database --storage-provider local
 ```
 
-See [Command Line](./command_line.md#create-project) for all options. Run `pashmak --help` to list available commands.
+Pass every option as a flag (`--path`, `--executor`, `--package-manager`, `--linter`, ...) to run it without any prompt. See [Command Line](./command_line.md#create-project) for all options. Run `pashmak --help` to list available commands.
 
 ## Install Dependencies and setup
 

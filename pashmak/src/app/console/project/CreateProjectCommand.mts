@@ -15,11 +15,16 @@ import {
 import {
   buildProviderChoices,
   cacheService,
+  executorOptions,
+  linterOptions,
+  packageManagerOptions,
   QUEUE_MIGRATION_FILE,
   queueService,
+  resolveBasicOption,
   resolveProvider,
   type ServiceDefinition,
   storageService,
+  validateExecutorFlags,
 } from "./projectOptions.mjs";
 
 export class CreateProjectCommand extends Command {
@@ -31,14 +36,36 @@ export class CreateProjectCommand extends Command {
     details: `
       This command creates a new project interactively.
       You will be prompted for the project path and other configuration options.
+      Every option can be passed as a flag instead; when all of them are given
+      the command runs without any prompt.
     `,
-    examples: [[`Create a new project`, `create project`]],
+    examples: [
+      [`Create a new project`, `create project`],
+      [
+        `Create a project without prompts`,
+        `create project --path ./my-app --no-git --executor tsx --package-manager npm --linter biome --validation-library zod --database-type sqlite --cache-provider memory --mailer-library none --queue-provider memory --storage-provider local`,
+      ],
+    ],
   });
 
+  pathFlag = Option.String("--path", {
+    description:
+      "Project directory, must be empty or missing (use . for the current directory)",
+    required: false,
+  });
+  executor = Option.String("--executor", {
+    description: `TypeScript executor to use (${executorOptions.map((o) => o.value).join(", ")})`,
+    required: false,
+  });
+  packageManager = Option.String("--package-manager", {
+    description: `Package manager to use (${packageManagerOptions.map((o) => o.value).join(", ")}); the bun executor always uses bun`,
+    required: false,
+  });
+  linter = Option.String("--linter", {
+    description: `Linter to use (${linterOptions.map((o) => o.value).join(", ")})`,
+    required: false,
+  });
   projectPath: string = "";
-  executor: string = "";
-  packageManager: string = "";
-  linter: string = "";
   validation_library = Option.String("--validation-library", {
     description: `Validation library to use (${validationLibraryKeys()})`,
     required: false,
@@ -84,6 +111,7 @@ export class CreateProjectCommand extends Command {
   }
 
   async execute() {
+    this.validateFlags();
     //setup project
     await this.setupProjectPath();
     await this.setupGit();
@@ -92,6 +120,19 @@ export class CreateProjectCommand extends Command {
     await this.setupGeneralPackages();
     await this.setupBaseProject();
     await this.installPackages();
+  }
+
+  /**
+   * Validates the executor, package manager and linter flags before anything
+   * is written to disk, so a typo fails fast.
+   *
+   * @throws Error when a flag has an unknown value
+   */
+  validateFlags() {
+    validateExecutorFlags(this.executor, this.packageManager);
+    if (this.linter !== undefined) {
+      resolveBasicOption("linter", linterOptions, this.linter);
+    }
   }
 
   async processTplFolder(src: string, dest: string, data: any = {}) {
@@ -125,11 +166,13 @@ export class CreateProjectCommand extends Command {
   }
 
   async setupProjectPath() {
-    // Ask for project path
-    const pathInput = await input({
-      message: "Enter project path (leave empty to use current directory):",
-      default: "",
-    });
+    // Ask for project path unless given with --path
+    const pathInput =
+      this.pathFlag ??
+      (await input({
+        message: "Enter project path (leave empty to use current directory):",
+        default: "",
+      }));
 
     // Create the project directory path
     this.projectPath = pathInput.trim()
@@ -150,54 +193,23 @@ export class CreateProjectCommand extends Command {
 
   async setupExecutorAndPackageManager() {
     // ask what executor to use
-    this.executor = await select({
-      message: "Select a TypeScript executor",
-      choices: [
-        {
-          name: "Bun",
-          value: "bun",
-          description: "Fast all-in-one JavaScript runtime",
-        },
-        {
-          name: "TSX",
-          value: "tsx",
-          description:
-            "TypeScript execute (tsx) - Node.js enhanced with esbuild",
-        },
-      ],
-    });
+    this.executor =
+      this.executor ??
+      (await select({
+        message: "Select a TypeScript executor",
+        choices: executorOptions,
+      }));
 
     // ask what package manager to use (skip if executor is bun)
     this.packageManager =
       this.executor === "bun"
         ? "bun"
-        : await select({
+        : (this.packageManager ??
+          (await select({
             message: "Select a package manager",
-            choices: [
-              {
-                name: "Yarn",
-                value: "yarn",
-                description: "Fast, reliable, and secure dependency management",
-              },
-              {
-                name: "npm",
-                value: "npm",
-                description: "Node package manager (default)",
-              },
-              {
-                name: "pnpm",
-                value: "pnpm",
-                description:
-                  "Fast, disk space efficient package manager with a shared store",
-              },
-              {
-                name: "Bun",
-                value: "bun",
-                description: "Ultra-fast package manager built into Bun",
-              },
-            ],
+            choices: packageManagerOptions,
             default: "yarn",
-          });
+          })));
 
     // use executor as package manager to start a new project
     // run command to init a project with the selected executor and package manager
@@ -247,28 +259,12 @@ export class CreateProjectCommand extends Command {
 
   async setupLinter() {
     // ask what linter to use
-    this.linter = await select({
-      message: "Select a linter",
-      choices: [
-        {
-          name: "Biome",
-          value: "biome",
-          description:
-            "Fast formatter and linter for JavaScript, TypeScript, and more",
-        },
-        {
-          name: "ESLint",
-          value: "eslint",
-          description: "Find and fix problems in your JavaScript code",
-        },
-        {
-          name: "Oxlint",
-          value: "oxlint",
-          description:
-            "Extremely fast JavaScript/TypeScript linter and formatter (oxlint + oxfmt)",
-        },
-      ],
-    });
+    this.linter =
+      this.linter ??
+      (await select({
+        message: "Select a linter",
+        choices: linterOptions,
+      }));
 
     // add linter configuration to package.json based on the selected linter
     const packageJsonPath = path.join(this.projectPath, `package.json`);
@@ -589,6 +585,8 @@ export class CreateProjectCommand extends Command {
   }
 
   async catch(error: unknown) {
+    // non-zero exit so scripts and CI see the failure
+    process.exitCode = 1;
     if (Error.isError(error)) {
       console.error(error.message);
     } else {

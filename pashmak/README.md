@@ -42,6 +42,6 @@ The command prompts for the project path and other options. For cache, queue and
 pashmak create project --git --cache-provider memory --queue-provider database --storage-provider local
 ```
 
-Available flags: `--git`/`--no-git`, `--validation-library`, `--database-type`, `--cache-provider`, `--mailer-library`, `--queue-provider`, `--storage-provider`. Run `pashmak create project --help` for details or `pashmak --help` to list available commands.
+Available flags: `--path`, `--git`/`--no-git`, `--executor`, `--package-manager`, `--linter`, `--validation-library`, `--database-type`, `--cache-provider`, `--mailer-library`, `--queue-provider`, `--storage-provider`. Pass all of them to create a project without any prompt (e.g. in CI); the command exits with code `1` on errors. Run `pashmak create project --help` for details or `pashmak --help` to list available commands.
 
 The CLI runs on Node.js by default. To run it on Bun, use `bunx --bun @devbro/pashmak create project` (or `bun --bun pashmak ...` after `bun add -g @devbro/pashmak`).

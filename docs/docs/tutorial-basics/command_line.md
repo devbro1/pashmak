@@ -51,7 +51,7 @@ Creates a new Pashmak project interactively.
 pashmak create project [options]
 ```
 
-You are prompted for the project path (must be an empty directory, leave empty for the current directory), whether to initialize git, the TypeScript executor (Bun or TSX), the package manager (Yarn, npm, pnpm or Bun; the Bun executor always uses Bun), the linter, and the libraries and providers listed below. Any value passed as a flag is not asked again.
+You are prompted for the project path (must be an empty directory, leave empty for the current directory), whether to initialize git, the TypeScript executor (Bun or TSX), the package manager (Yarn, npm, pnpm or Bun; the Bun executor always uses Bun), the linter, and the libraries and providers listed below. Any value passed as a flag is not asked again, so passing all of them runs the command without any prompt (for example in CI). Invalid flag values are reported before anything is written, and the command exits with code `1` on any error.
 
 For cache, queue and storage the prompt lists **local** providers first. They need no external service, so a new project runs out of the box. External services are listed after them and install the client package they need.
 
@@ -59,7 +59,11 @@ For cache, queue and storage the prompt lists **local** providers first. They ne
 
 | Option                        | Values                                                                                              |
 | ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `--path <dir>`                | Project directory, must be empty or not exist yet. Use `.` for the current directory                |
 | `--git` / `--no-git`          | Initialize a git repository and create a first commit, or skip it                                   |
+| `--executor <name>`           | `bun`, `tsx`                                                                                        |
+| `--package-manager <name>`    | `yarn`, `npm`, `pnpm`, `bun`. Must be `bun` (or omitted) with `--executor bun`                      |
+| `--linter <name>`             | `biome`, `eslint`, `oxlint`                                                                         |
 | `--validation-library <name>` | `yup`, `zod`, `ajv`, `typebox`, `valibot`, `generic`, `none`                                        |
 | `--database-type <name>`      | `postgresql`, `mysql`, `sqlite`                                                                     |
 | `--cache-provider <name>`     | Local: `memory`, `file`, `disabled`. External: `redis`, `memcached`                                 |
@@ -86,6 +90,11 @@ pashmak create project --git --cache-provider memory --queue-provider database -
 
 # Production-style services
 pashmak create project --no-git --database-type postgresql --cache-provider redis --queue-provider sqs --storage-provider s3
+
+# Fully non-interactive (no prompts), e.g. for CI
+pashmak create project --path ./my-app --no-git --executor tsx --package-manager npm --linter biome \
+  --validation-library zod --database-type sqlite --cache-provider memory --mailer-library none \
+  --queue-provider memory --storage-provider local
 ```
 
 ---
