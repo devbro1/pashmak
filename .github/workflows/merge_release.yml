@@ -1,6 +1,6 @@
 name: merge-release
 
-# Merges today's release branch (releases/YYYY-MM-DD or release/YYYY-MM-DD, UTC date) into master
+# Merges today's release branch (releases/YYYY-MM-DD, UTC date) into master
 # through its pull request:
 #   1. find the release branch named after the current date; fail if it doesn't exist
 #   2. make sure the branch contains latest master
@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: "Release branch to merge (default: releases/<today> or release/<today>, UTC)"
+        description: "Release branch to merge (default: releases/<today>, UTC)"
         type: string
         required: false
         default: ""
@@ -54,7 +54,7 @@ jobs:
             candidates="$INPUT_BRANCH"
           else
             today=$(date -u +%Y-%m-%d)
-            candidates="releases/$today release/$today"
+            candidates="releases/$today"
           fi
 
           branch=""
