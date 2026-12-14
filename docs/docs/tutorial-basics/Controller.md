@@ -164,7 +164,7 @@ async update(@Param("userId") userId: string, @Model(User,'userId','id') user: U
 
 #### @ValidatedRequest(validation_schema)
 
-This decorator is defined under `src/helpers/validation.ts` to allow modification/replacement of main validation library. Currently there is support for both Yup and Zod validation libraries.
+This decorator is defined under `src/helpers/validation.ts` to allow modification/replacement of main validation library. The helper is generated for the library chosen when the project was created; see [Validation](../going-deeper/validation.md) for the supported libraries.
 
 ```ts
 import * as yup from "yup";

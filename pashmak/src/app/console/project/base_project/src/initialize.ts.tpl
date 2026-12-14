@@ -9,11 +9,8 @@ import { httpServer, logger } from "@devbro/pashmak/facades";
 import { registerQueueListeners } from "@/app/queues";
 import { HttpError } from "@devbro/pashmak/http";
 
-{{#if (eq validation_library "yup")}}
-import * as yup from "yup";
-{{/if}}
-{{#if (eq validation_library "zod")}}
-import { z, ZodError } from "zod";
+{{#if validation_helper}}
+import { formatValidationError } from "@/helpers/validation";
 {{/if}}
 import { Request, Response, Middleware } from "@devbro/neko-router";
 import { DatabaseProviderMiddleware } from "@devbro/pashmak/middlewares";
@@ -64,41 +61,19 @@ httpServer().setErrorHandler(async (err: Error, req: any, res: any) => {
       res.end(JSON.stringify({ message: err.message, error: err.code }));
       logger().warn({ msg: "HttpError: " + err.message, err });
       return;
-    {{#if (eq validation_library "zod")}}
-    } else if (err instanceof ZodError) {
+    }
+{{#if validation_helper}}
+
+    const validationErrors = formatValidationError(err);
+    if (validationErrors !== undefined) {
       res.writeHead(422, { "Content-Type": "application/json" });
-      const errors = z.treeifyError(err);
-
-      res.end(JSON.stringify({ message: "validation error", errors }));
-      logger().warn({ msg: "ZodError: " + err.message, err });
-      return;
-    {{/if}}
-    {{#if (eq validation_library "yup")}}
-    } else if (err instanceof yup.ValidationError) {
-      res.writeHead(422, { "Content-Type": "application/json" });
-      const errs: any = {};
-      err.inner.forEach((e: yup.ValidationError) => {
-        // Sanitize sensitive fields
-        const sanitizedParams = { ...e.params };
-        if (/passw/i.test(e.path!)) {
-          sanitizedParams.value = "******";
-          sanitizedParams.originalValue = "******";
-        }
-
-        errs[e.path!] = {
-          type: e.type,
-          message: e.message,
-          params: sanitizedParams,
-        };
-      });
-
-      res.end(JSON.stringify({ message: "validation error", errors: errs }));
+      res.end(JSON.stringify({ message: "validation error", errors: validationErrors }));
       logger().warn({ msg: "ValidationError: " + err.message, err });
       return;
-    {{/if}}
-    } else {
-      logger().error({ msg: "Error: " + err.message, err });
     }
+{{/if}}
+
+    logger().error({ msg: "Error: " + err.message, err });
     res.writeHead(500, { "Content-Type": "" });
     res.end(JSON.stringify({ error: "Internal Server Error" }));
   });

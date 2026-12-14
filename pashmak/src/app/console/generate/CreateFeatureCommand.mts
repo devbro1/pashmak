@@ -7,6 +7,10 @@ import path from "path";
 import pluralize from "pluralize";
 import { fileURLToPath } from "url";
 import { cli } from "../../../facades.mjs";
+import {
+  chooseValidationLibrary,
+  renderValidationTemplate,
+} from "../validation/validationLibraries.mjs";
 
 export class CreateFeatureCommand extends Command {
   static paths = [
@@ -66,6 +70,12 @@ export class CreateFeatureCommand extends Command {
 
   withValidations = Option.Boolean("--validations", {
     description: "Create controller validations",
+    required: false,
+  });
+
+  validationLibrary = Option.String("--validation-library", {
+    description:
+      "Validation library used by --validations (yup, zod, none). Detected from package.json when omitted",
     required: false,
   });
 
@@ -157,6 +167,11 @@ export class CreateFeatureCommand extends Command {
       classNameLower,
     );
 
+    // resolved before writing anything, so an unknown library fails early
+    const validationLibrary = this.withValidations
+      ? await chooseValidationLibrary(rootDir, this.validationLibrary)
+      : undefined;
+
     await fs.mkdir(featureDir, { recursive: true });
     this.context.stdout.write(
       `Creating feature "${className}" in ${featureDir}\n`,
@@ -214,8 +229,17 @@ export class CreateFeatureCommand extends Command {
     if (this.withQueryScopes) {
       await renderTpl("feature-query-scopes.tpl", `${className}QueryScopes.ts`);
     }
-    if (this.withValidations) {
-      await renderTpl("feature-validations.tpl", `${className}Validations.ts`);
+    if (validationLibrary) {
+      const destFile = `${className}Validations.ts`;
+      const content = await renderValidationTemplate(
+        validationLibrary,
+        "schemas.ts",
+        { className },
+      );
+      await fs.writeFile(path.join(featureDir, destFile), content ?? "");
+      this.context.stdout.write(
+        `  Created ${destFile} (${validationLibrary.value})\n`,
+      );
     }
     if (this.withQueue) {
       await renderTpl("feature-queue.tpl", `${className}Queue.ts`);

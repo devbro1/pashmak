@@ -104,18 +104,19 @@ If `FeatureName` is omitted you will be prompted to enter it. If no flags are pr
 
 ### Options
 
-| Option           | Description                      |
-| ---------------- | -------------------------------- |
-| `--all`          | Generate all feature files       |
-| `--controller`   | Create a controller              |
-| `--service`      | Create a service                 |
-| `--repository`   | Create a repository              |
-| `--model`        | Create a model                   |
-| `--query-scopes` | Create query scopes              |
-| `--validations`  | Create controller validations    |
-| `--queue`        | Create a queue handler           |
-| `--cron`         | Create a cron job                |
-| `--migration`    | Create a database migration file |
+| Option                        | Description                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `--all`                       | Generate all feature files                                                                    |
+| `--controller`                | Create a controller                                                                           |
+| `--service`                   | Create a service                                                                              |
+| `--repository`                | Create a repository                                                                           |
+| `--model`                     | Create a model                                                                                |
+| `--query-scopes`              | Create query scopes                                                                           |
+| `--validations`               | Create controller validations                                                                 |
+| `--validation-library <name>` | Library for `--validations` (`yup`, `zod`, `none`). Detected from `package.json` when omitted |
+| `--queue`                     | Create a queue handler                                                                        |
+| `--cron`                      | Create a cron job                                                                             |
+| `--migration`                 | Create a database migration file                                                              |
 
 ### Generated files
 

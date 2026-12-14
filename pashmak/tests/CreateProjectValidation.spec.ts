@@ -1,13 +1,111 @@
 import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { Separator } from "@inquirer/prompts";
+import { Cli } from "clipanion";
+import handlebars from "handlebars";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "vitest";
+import { CreateFeatureCommand } from "../src/app/console/generate/CreateFeatureCommand.mjs";
 import { CreateProjectCommand } from "../src/app/console/project/CreateProjectCommand.mjs";
+import {
+  detectValidationLibrary,
+  packageName,
+  renderValidationTemplate,
+  resolveValidationLibrary,
+  validationService,
+} from "../src/app/console/validation/validationLibraries.mjs";
 
 const baseProjectSrc = path.join(
   __dirname,
   "../src/app/console/project/base_project/src",
 );
+const templatesDir = path.join(
+  __dirname,
+  "../src/app/console/validation/templates",
+);
+const libraries = validationService.options;
+
+describe("validation library registry", () => {
+  test("resolves known libraries and rejects unknown ones", () => {
+    expect(resolveValidationLibrary("zod").value).toBe("zod");
+    expect(resolveValidationLibrary("none").hasHelper).toBe(false);
+    expect(() => resolveValidationLibrary("nope")).toThrow(
+      /unexpected validation provider: nope/,
+    );
+  });
+
+  test("prompt lists every library, with None last after a separator", () => {
+    const choices = validationService.choices?.() ?? [];
+    const values = choices
+      .filter((c) => !(c instanceof Separator))
+      .map((c: any) => c.value);
+    expect([...values].sort()).toEqual(libraries.map((l) => l.value).sort());
+    expect(values.at(-1)).toBe("none");
+    expect(choices.at(-2)).toBeInstanceOf(Separator);
+  });
+
+  test.each(libraries.map((l) => [l.value, l]))(
+    "%s has the templates it declares",
+    async (_, library) => {
+      const files = await fs.readdir(path.join(templatesDir, library.value));
+      expect(files).toContain("schemas.ts.tpl");
+      expect(files.includes("helper.ts.tpl")).toBe(library.hasHelper);
+    },
+  );
+
+  test("libraries without a helper install nothing", () => {
+    for (const library of libraries.filter((l) => !l.hasHelper)) {
+      expect(library.packages ?? []).toEqual([]);
+    }
+  });
+
+  test("packageName strips version ranges", () => {
+    expect(packageName("zod@^4")).toBe("zod");
+    expect(packageName("yup")).toBe("yup");
+    expect(packageName("@scope/pkg@1.2.3")).toBe("@scope/pkg");
+  });
+
+  describe("detectValidationLibrary", () => {
+    let dir: string;
+    beforeEach(async () => {
+      dir = await fs.mkdtemp(path.join(os.tmpdir(), "pashmak-detect-"));
+    });
+    afterAll(async () => {
+      await fs.rm(dir, { recursive: true, force: true });
+    });
+
+    const withDeps = async (dependencies: Record<string, string>) => {
+      await fs.writeFile(
+        path.join(dir, "package.json"),
+        JSON.stringify({ dependencies }),
+      );
+      return detectValidationLibrary(dir);
+    };
+
+    test.each(
+      libraries.filter((l) => l.packages?.length).map((l) => [l.value, l]),
+    )("detects %s from package.json", async (value, library) => {
+      const deps = Object.fromEntries(
+        (library.packages ?? []).map((p) => [packageName(p), "*"]),
+      );
+      expect(await withDeps(deps)).toBe(value);
+    });
+
+    test("falls back to none", async () => {
+      expect(await withDeps({ express: "*" })).toBe("none");
+      expect(await detectValidationLibrary(path.join(dir, "missing"))).toBe(
+        "none",
+      );
+    });
+  });
+});
 
 describe("create project validation templates", () => {
   let outDir: string;
@@ -21,41 +119,179 @@ describe("create project validation templates", () => {
     await fs.rm(outDir, { recursive: true, force: true });
   });
 
-  const render = async (file: string, validation_library: string) => {
-    const dest = path.join(outDir, `${validation_library}-${file}`);
-    await cmd.processTplFile(path.join(baseProjectSrc, `${file}.tpl`), dest, {
-      validation_library,
-    });
+  const renderInitialize = async (validation_library: string) => {
+    const dest = path.join(outDir, `${validation_library}-initialize.ts`);
+    await cmd.processTplFile(
+      path.join(baseProjectSrc, "initialize.ts.tpl"),
+      dest,
+      {
+        validation_library,
+        validation_helper:
+          resolveValidationLibrary(validation_library).hasHelper,
+      },
+    );
     return (await fs.readFile(dest)).toString();
   };
 
-  test("initialize.ts imports yup only when yup is selected", async () => {
-    expect(await render("initialize.ts", "yup")).toContain(
-      'import * as yup from "yup";',
-    );
-    for (const lib of ["zod", "none"]) {
-      expect(await render("initialize.ts", lib)).not.toMatch(/from "yup"/);
-    }
-  });
+  test.each(libraries.map((l) => [l.value, l]))(
+    "initialize.ts for %s does not import a validation library",
+    async (value, library) => {
+      const out = await renderInitialize(value);
+      for (const other of libraries) {
+        for (const spec of other.packages ?? []) {
+          expect(out).not.toContain(`from "${packageName(spec)}"`);
+        }
+      }
+      expect(
+        out.includes(
+          'import { formatValidationError } from "@/helpers/validation";',
+        ),
+      ).toBe(library.hasHelper);
+      expect(out.includes("res.writeHead(422")).toBe(library.hasHelper);
+    },
+  );
 
-  test("initialize.ts imports z and ZodError only when zod is selected", async () => {
-    const zod = await render("initialize.ts", "zod");
-    expect(zod).toContain('import { z, ZodError } from "zod";');
-    expect(zod).toContain("err instanceof ZodError");
-    // the whole error tree is returned, not only the root errors
-    expect(zod).toContain("const errors = z.treeifyError(err);");
-    for (const lib of ["yup", "none"]) {
-      expect(await render("initialize.ts", lib)).not.toMatch(
-        /from "zod"|ZodError/,
+  test.each(libraries.map((l) => [l.value, l]))(
+    "writeValidationHelper for %s",
+    async (value, library) => {
+      cmd.projectPath = await fs.mkdtemp(path.join(outDir, "project-"));
+      await cmd.writeValidationHelper(value);
+      const helperPath = path.join(
+        cmd.projectPath,
+        "src",
+        "helpers",
+        "validation.ts",
       );
-    }
+      const exists = await fs.stat(helperPath).then(
+        () => true,
+        () => false,
+      );
+      expect(exists).toBe(library.hasHelper);
+      if (exists) {
+        const helper = await fs.readFile(helperPath, "utf-8");
+        expect(helper).toContain("export function ValidatedRequest(");
+        expect(helper).toContain("export function formatValidationError(");
+        for (const spec of library.packages ?? []) {
+          expect(helper).toContain(`from "${packageName(spec)}"`);
+        }
+      }
+    },
+  );
+
+  test("zod helper imports z and ZodError and returns the whole error tree", async () => {
+    const helper = await renderValidationTemplate(
+      resolveValidationLibrary("zod"),
+      "helper.ts",
+    );
+    expect(helper).toContain('import { z, ZodError } from "zod";');
+    expect(helper).toContain("return z.treeifyError(err);");
   });
 
-  test("pashmak does not depend on yup", async () => {
+  test("pashmak does not depend on a validation library at runtime", async () => {
     const pkg = JSON.parse(
       await fs.readFile(path.join(__dirname, "../package.json"), "utf-8"),
     );
-    expect(pkg.dependencies?.yup).toBeUndefined();
+    for (const library of libraries) {
+      for (const spec of library.packages ?? []) {
+        expect(pkg.dependencies?.[packageName(spec)]).toBeUndefined();
+      }
+    }
     expect(pkg.devDependencies?.["@types/yup"]).toBeUndefined();
   });
+});
+
+describe("generators use the project validation library", () => {
+  const testDir = path.join(os.tmpdir(), "pashmak-generate-validation");
+
+  beforeEach(async () => {
+    await fs.rm(testDir, { recursive: true, force: true });
+    await fs.mkdir(path.join(testDir, "src", "app", "features"), {
+      recursive: true,
+    });
+  });
+
+  afterAll(async () => {
+    await fs.rm(testDir, { recursive: true, force: true });
+  });
+
+  const createFeature = async (args: string[]) => {
+    const cli = new Cli();
+    cli.register(CreateFeatureCommand);
+    const originalCwd = process.cwd();
+    process.chdir(testDir);
+    try {
+      await cli.run(["create", "feature", "--validations", ...args, "Book"]);
+    } finally {
+      process.chdir(originalCwd);
+    }
+    return fs.readFile(
+      path.join(
+        testDir,
+        "src",
+        "app",
+        "features",
+        "book",
+        "BookValidations.ts",
+      ),
+      "utf-8",
+    );
+  };
+
+  test.each(libraries.map((l) => [l.value, l]))(
+    "create feature --validation-library %s",
+    async (value, library) => {
+      const out = await createFeature(["--validation-library", value]);
+      expect(out).toContain("export type CreateBookType");
+      expect(out).toContain("export type UpdateBookType");
+      expect(out.includes("export const createBookValidation")).toBe(
+        library.hasHelper,
+      );
+      for (const spec of library.packages ?? []) {
+        expect(out).toContain(`from "${packageName(spec)}"`);
+      }
+    },
+  );
+
+  test("create feature detects the library from package.json", async () => {
+    await fs.writeFile(
+      path.join(testDir, "package.json"),
+      JSON.stringify({ dependencies: { zod: "^4.0.0" } }),
+    );
+    const out = await createFeature([]);
+    expect(out).toContain('import { z } from "zod";');
+  });
+
+  test.each(libraries.map((l) => [l.value, l]))(
+    "controller template for %s",
+    async (_, library) => {
+      const raw = await fs.readFile(
+        path.join(__dirname, "../src/app/console/generate/controller.tpl"),
+        "utf-8",
+      );
+      const out = handlebars.compile(raw)({
+        className: "Book",
+        classNameLower: "book",
+        routeName: "books",
+        hasValidatedRequest: library.hasHelper,
+        validationSchemas: await renderValidationTemplate(
+          library,
+          "schemas.ts",
+          { className: "Book" },
+        ),
+      });
+      expect(
+        out.includes(
+          'import { ValidatedRequest } from "@/helpers/validation";',
+        ),
+      ).toBe(library.hasHelper);
+      expect(
+        out.includes(
+          "@ValidatedRequest(createBookValidation) body: CreateBookType",
+        ),
+      ).toBe(library.hasHelper);
+      // ValidatedRequest lives in the project helper, not in the framework router
+      expect(out.split("\n")[0]).not.toContain("ValidatedRequest");
+      expect(out).toContain("export type CreateBookType");
+    },
+  );
 });
