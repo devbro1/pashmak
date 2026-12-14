@@ -9,6 +9,7 @@ import handlebars from "handlebars";
 import {
   renderValidationTemplate,
   resolveValidationLibrary,
+  validationLibraryKeys,
   validationService,
 } from "../validation/validationLibraries.mjs";
 import {
@@ -39,7 +40,7 @@ export class CreateProjectCommand extends Command {
   packageManager: string = "";
   linter: string = "";
   validation_library = Option.String("--validation-library", {
-    description: `Validation library to use (${validationService.options.map((o) => o.value).join(", ")})`,
+    description: `Validation library to use (${validationLibraryKeys()})`,
     required: false,
   });
   database_type = Option.String("--database-type", {

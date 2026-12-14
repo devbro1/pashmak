@@ -10,6 +10,7 @@ import { cli } from "../../../facades.mjs";
 import {
   chooseValidationLibrary,
   renderValidationTemplate,
+  validationLibraryKeys,
 } from "../validation/validationLibraries.mjs";
 
 export class GenerateControllerCommand extends Command {
@@ -21,8 +22,7 @@ export class GenerateControllerCommand extends Command {
   name = Option.String({ required: true });
 
   validationLibrary = Option.String("--validation-library", {
-    description:
-      "Validation library for the request schemas (yup, zod, none). Detected from package.json when omitted",
+    description: `Validation library for the request schemas (${validationLibraryKeys()}). Detected from package.json when omitted`,
     required: false,
   });
 

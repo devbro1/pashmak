@@ -52,6 +52,14 @@ const libraries: ValidationLibrary[] = [
     packages: ["zod@^4"],
   },
   {
+    value: "ajv",
+    name: "Ajv",
+    description: "JSON Schema validator, https://ajv.js.org/",
+    local: true,
+    hasHelper: true,
+    packages: ["ajv", "ajv-formats"],
+  },
+  {
     value: NO_VALIDATION,
     name: "None",
     description: "Do not add request validation",
@@ -73,6 +81,11 @@ export const validationService: ServiceDefinition<ValidationLibrary> = {
     { name: "None", value: NO_VALIDATION, description: "No validation" },
   ],
 };
+
+/** Keys of all validation libraries, for help texts: `yup, zod, ..., none`. */
+export function validationLibraryKeys(): string {
+  return libraries.map((l) => l.value).join(", ");
+}
 
 /**
  * Resolves a validation library by its key.
@@ -96,7 +109,8 @@ export function packageName(spec: string): string {
 
 /**
  * Finds the validation library a project uses from its `package.json`:
- * the first library whose packages are all listed as dependencies.
+ * the first library whose main package (the first in its `packages`) is
+ * listed as a dependency.
  *
  * @param rootDir - project root folder
  * @returns the library key, or `none` when no library is found
@@ -114,9 +128,7 @@ export async function detectValidationLibrary(
   }
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   const found = libraries.find(
-    (l) =>
-      l.packages?.length &&
-      l.packages.every((spec) => packageName(spec) in deps),
+    (l) => l.packages?.length && packageName(l.packages[0]) in deps,
   );
   return found?.value ?? NO_VALIDATION;
 }
