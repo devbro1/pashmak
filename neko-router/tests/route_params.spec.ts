@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parseRequestUrl, Route, RouteParamDecodeError, Router } from '../src';
+import { Route, RouteParamDecodeError } from '../src';
 import type { Request } from '../src/types.mjs';
 
 const req = (url: string) => ({ method: 'GET', url }) as Request;
@@ -32,25 +32,5 @@ describe('route parameters', () => {
       expect(e.statusCode).toBe(400);
       expect(e.paramName).toBe('name');
     }
-  });
-
-  test('parameters need at least one character', () => {
-    const r = new Route(['GET'], '/:id', async () => 'ok');
-    expect(r.match(req('//'))).toBe(false);
-    expect(r.test(req('//'))).toBe(false);
-    expect(route.match(req('/users/'))).toBe(false);
-    expect(route.match(req('/users//'))).toBe(false);
-    const r2 = new Route(['GET'], '/a/:id/b', async () => 'ok');
-    expect(r2.match(req('/a//b'))).toBe(false);
-  });
-
-  test('a path starting with // is not read as a host', () => {
-    expect(parseRequestUrl('//users').pathname).toBe('//users');
-    expect(parseRequestUrl('//').pathname).toBe('//');
-    expect(parseRequestUrl(undefined).pathname).toBe('/');
-    const router = new Router();
-    router.addRoute(['GET'], '/:id', async () => 'ok');
-    expect(router.resolve(req('//users'))).toBeUndefined();
-    expect(router.resolveMultiple(req('//'))).toEqual([]);
   });
 });

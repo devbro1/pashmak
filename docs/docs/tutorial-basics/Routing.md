@@ -49,7 +49,7 @@ Pashmak requires valid url structure for routing. Url can be made of following p
 
 Valid name for parameter and wildcard parts are made of alphanumeric characters, and underscore(_). (regex: `[a-zA-Z0-9_]+`). The value of these parts can be accessed in controller via `req.params`.
 
-Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. Every parameter has at least one character: an empty segment such as `/users//` does not match, so a parameter is never an empty string. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (`statusCode` 400); `@devbro/neko-http` answers it with 400 Bad Request (`code: "INVALID_ROUTE_PARAMETER"`).
+Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (`statusCode` 400); `@devbro/neko-http` answers it with 400 Bad Request (`code: "INVALID_ROUTE_PARAMETER"`).
 
 
 ## URL Resolution

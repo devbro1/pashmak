@@ -3,7 +3,7 @@ import urlJoin from 'url-join';
 import { CompiledRoute } from './CompiledRoute.mjs';
 import type { BaseController } from './Controller.mjs';
 import { MiddlewareFactory } from './MiddlewareFactory.mjs';
-import { parseRequestUrl, Route } from './Route.mjs';
+import { Route } from './Route.mjs';
 import type { HandlerType, HttpMethod, MiddlewareProvider, Request, Response, RouteCheck } from './types.mjs';
 
 export class Router {
@@ -68,7 +68,7 @@ export class Router {
 
   resolveMultiple(request: Request): Route[] {
     const rc: Route[] = [];
-    const url = parseRequestUrl(request.url);
+    const url = new URL(request.url || '/', 'http://localhost');
     for (const route of this.routes) {
       if (route.testPath(url.pathname)) {
         rc.push(route);

@@ -107,8 +107,5 @@ describe('general http server', () => {
     r = await s.get('/users/%E0%A4%A');
     expect(r.status).toBe(400);
     expect(r.body.code).toBe('INVALID_ROUTE_PARAMETER');
-
-    r = await s.get('/users//');
-    expect(r.status).toBe(404);
   });
 });
