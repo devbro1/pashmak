@@ -6,6 +6,8 @@ export type Request = IncomingMessage & {
   method: HttpMethod;
   headers?: Record<string, string>;
   body?: any;
+  rawBody?: any;
+  /** @deprecated Use `rawBody` instead. */
   raw_body?: any;
   files?: any;
   query?: Record<string, string>;
@@ -25,9 +27,7 @@ export type ControllerDecoratorOptions = {
 };
 
 export type MiddlewareProvider =
-  | typeof Middleware
-  | Middleware
-  | ((request: Request, response: Response, next: () => Promise<void>) => Promise<void>);
+  typeof Middleware | Middleware | ((request: Request, response: Response, next: () => Promise<void>) => Promise<void>);
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 

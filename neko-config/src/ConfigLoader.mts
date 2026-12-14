@@ -9,10 +9,16 @@ import { pathToFileURL } from 'url';
  */
 export type ConfigLoaderOptions = {
   /** File extensions to attempt loading (default: ['.json', '.yml', '.yaml', '.js', '.mjs', '.ts', '.mts']) */
-  allowed_extensions: string[];
+  allowedExtensions: string[];
   /** If true, stops after loading the first matching file (default: false) */
-  load_only_first_match: boolean;
+  loadOnlyFirstMatch: boolean;
   /** Node environment to use for environment-specific configs (default: process.env.NODE_ENV || 'development') */
+  nodeEnv: string;
+  /** @deprecated Use `allowedExtensions` instead. */
+  allowed_extensions: string[];
+  /** @deprecated Use `loadOnlyFirstMatch` instead. */
+  load_only_first_match: boolean;
+  /** @deprecated Use `nodeEnv` instead. */
   node_env: string;
 };
 
@@ -21,32 +27,23 @@ export type ConfigLoaderOptions = {
  * Supports JSON, YAML, and JavaScript/TypeScript modules with environment-specific overrides.
  */
 export class ConfigLoader {
-  private allowed_extensions: string[];
-  private load_only_first_match: boolean;
-  private node_env: string;
+  private allowedExtensions: string[];
+  private loadOnlyFirstMatch: boolean;
+  private nodeEnv: string;
 
   /**
    * Creates a new ConfigLoader instance.
-   * @param file_path - Base path to the configuration file (without extension)
+   * @param filePath - Base path to the configuration file (without extension)
    * @param options - Configuration loader options
    */
   constructor(
-    private file_path: string,
+    private filePath: string,
     options: Partial<ConfigLoaderOptions> = {}
   ) {
-    this.allowed_extensions = ['.json', '.yml', '.yaml', '.js', '.mjs', '.ts', '.mts'];
-    this.load_only_first_match = false;
-    this.node_env = process.env.NODE_ENV || 'development';
-
-    if (options.allowed_extensions) {
-      this.allowed_extensions = options.allowed_extensions;
-    }
-    if (options.load_only_first_match !== undefined) {
-      this.load_only_first_match = options.load_only_first_match;
-    }
-    if (options.node_env !== undefined) {
-      this.node_env = options.node_env;
-    }
+    this.allowedExtensions = options.allowedExtensions ??
+      options.allowed_extensions ?? ['.json', '.yml', '.yaml', '.js', '.mjs', '.ts', '.mts'];
+    this.loadOnlyFirstMatch = options.loadOnlyFirstMatch ?? options.load_only_first_match ?? false;
+    this.nodeEnv = options.nodeEnv ?? options.node_env ?? (process.env.NODE_ENV || 'development');
   }
 
   /**
@@ -58,12 +55,12 @@ export class ConfigLoader {
     let rc: Record<string, any> | undefined;
 
     // Try to load files with each allowed extension
-    for (const ext of this.allowed_extensions) {
-      if (this.load_only_first_match && rc !== undefined) {
+    for (const ext of this.allowedExtensions) {
+      if (this.loadOnlyFirstMatch && rc !== undefined) {
         break;
       }
 
-      const filePath = this.file_path + ext;
+      const filePath = this.filePath + ext;
 
       if (fs.existsSync(filePath)) {
         const config = await this.loadFile(filePath, ext);
@@ -134,7 +131,7 @@ export class ConfigLoader {
     let defaultConfig = module.default || {};
 
     // Get environment-specific config if exists
-    const envKey = `$${this.node_env}`;
+    const envKey = `$${this.nodeEnv}`;
     let envConfig = module[envKey] || {};
 
     // resolve any promises in defaultConfig and envConfig
@@ -156,14 +153,11 @@ export class ConfigLoader {
  * Loads configuration from a file path relative to the caller's location.
  * Supports JSON, YAML, and JavaScript/TypeScript modules with environment-specific overrides.
  *
- * @param file_path - Path to the config file (relative to caller or absolute)
+ * @param filePath - Path to the config file (relative to caller or absolute)
  * @param options - Configuration options
  * @returns Promise resolving to the loaded configuration object
  */
-export function loadConfig(
-  file_path: string,
-  options: Partial<ConfigLoaderOptions> = {}
-): Promise<Record<string, any>> {
+export function loadConfig(filePath: string, options: Partial<ConfigLoaderOptions> = {}): Promise<Record<string, any>> {
   // Get the caller's file path from the stack trace
   const originalPrepareStackTrace = Error.prepareStackTrace;
   Error.prepareStackTrace = (_, stack) => stack;
@@ -178,7 +172,7 @@ export function loadConfig(
   }
 
   // Resolve the file path relative to the caller's directory
-  const resolvedPath = path.isAbsolute(file_path) ? file_path : path.join(callerDir, file_path);
+  const resolvedPath = path.isAbsolute(filePath) ? filePath : path.join(callerDir, filePath);
 
   const loader = new ConfigLoader(resolvedPath, options);
   return loader.load();
@@ -186,8 +180,8 @@ export function loadConfig(
 
 export function loadConfigData<T extends Record<string, any>>(obj: Record<string, any> & { default: T }): T {
   let envConfigs: Record<string, any> = {};
-  const node_env = process.env.NODE_ENV || 'development';
-  const envKey = `$${node_env}`;
+  const nodeEnv = process.env.NODE_ENV || 'development';
+  const envKey = `$${nodeEnv}`;
   if (obj[envKey]) {
     envConfigs = obj[envKey];
   }

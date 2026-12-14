@@ -19,7 +19,7 @@ describe('ConfigLoader error handling and edge cases', () => {
 
     test('should handle directory with no matching files', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'nonexistent'), {
-        allowed_extensions: ['.txt', '.pdf'],
+        allowedExtensions: ['.txt', '.pdf'],
       });
       const config = await loader.load();
       expect(config).toEqual({});
@@ -35,15 +35,34 @@ describe('ConfigLoader error handling and edge cases', () => {
 
     test('should work with partial options', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'app'), {
-        load_only_first_match: true,
+        loadOnlyFirstMatch: true,
       });
       const config = await loader.load();
       expect(config.name).toBe('test-app');
     });
 
-    test('should override default node_env', async () => {
+    test('should override default nodeEnv', async () => {
+      const loader = new ConfigLoader(path.join(fixturesPath, 'databases'), {
+        nodeEnv: 'test',
+      });
+      const config = await loader.load();
+      expect(config.db_name).toBe('test_db');
+    });
+
+    test('should still accept deprecated snake_case options', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'databases'), {
         node_env: 'test',
+        allowed_extensions: ['.js'],
+        load_only_first_match: false,
+      });
+      const config = await loader.load();
+      expect(config.db_name).toBe('test_db');
+    });
+
+    test('camelCase options take precedence over deprecated snake_case options', async () => {
+      const loader = new ConfigLoader(path.join(fixturesPath, 'databases'), {
+        nodeEnv: 'test',
+        node_env: 'production',
       });
       const config = await loader.load();
       expect(config.db_name).toBe('test_db');

@@ -86,8 +86,8 @@ export class CompiledRoute {
     return String(obj);
   }
 
-  async processResponseBody(res: Response, controller_rc: any) {
-    if (controller_rc && res.writableEnded) {
+  async processResponseBody(res: Response, controllerRc: any) {
+    if (controllerRc && res.writableEnded) {
       throw new Error('cannot write to response, response has already ended');
     }
 
@@ -95,18 +95,18 @@ export class CompiledRoute {
       return;
     }
 
-    if (controller_rc) {
-      const header_content_type = res.getHeader('Content-Type');
-      if (controller_rc instanceof Stream || Buffer.isBuffer(controller_rc)) {
-        await this.writeAsync(res, controller_rc);
-      } else if (!header_content_type && typeof controller_rc === 'object') {
+    if (controllerRc) {
+      const headerContentType = res.getHeader('Content-Type');
+      if (controllerRc instanceof Stream || Buffer.isBuffer(controllerRc)) {
+        await this.writeAsync(res, controllerRc);
+      } else if (!headerContentType && typeof controllerRc === 'object') {
         res.setHeader('Content-Type', 'application/json');
-        res.write(this.convertToString(controller_rc));
-      } else if (!header_content_type) {
+        res.write(this.convertToString(controllerRc));
+      } else if (!headerContentType) {
         res.setHeader('Content-Type', 'text/plain');
-        res.write(this.convertToString(controller_rc));
+        res.write(this.convertToString(controllerRc));
       } else {
-        res.write(this.convertToString(controller_rc));
+        res.write(this.convertToString(controllerRc));
       }
       return;
     } else {
@@ -136,8 +136,8 @@ export class CompiledRoute {
 
     async function next() {
       if (index >= middlewares.length) {
-        const controller_rc = await me.route.callHanlder(req, res);
-        await me.processResponseBody(res, controller_rc);
+        const controllerRc = await me.route.callHanlder(req, res);
+        await me.processResponseBody(res, controllerRc);
         return;
       }
 

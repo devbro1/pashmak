@@ -8,8 +8,8 @@ describe('ConfigLoader advanced features', () => {
   describe('Deep merge functionality', () => {
     test('should deep merge multiple config files with same base name', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'merge-base'), {
-        load_only_first_match: false,
-        allowed_extensions: ['.json', '.yaml'],
+        loadOnlyFirstMatch: false,
+        allowedExtensions: ['.json', '.yaml'],
       });
       const config = await loader.load();
 
@@ -30,8 +30,8 @@ describe('ConfigLoader advanced features', () => {
 
     test('should override values in correct order', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'merge-base'), {
-        load_only_first_match: false,
-        allowed_extensions: ['.json', '.yaml'],
+        loadOnlyFirstMatch: false,
+        allowedExtensions: ['.json', '.yaml'],
       });
       const config = await loader.load();
 
@@ -41,10 +41,10 @@ describe('ConfigLoader advanced features', () => {
   });
 
   describe('Extension priority', () => {
-    test('should respect extension order in allowed_extensions', async () => {
+    test('should respect extension order in allowedExtensions', async () => {
       const loaderJsonFirst = new ConfigLoader(path.join(fixturesPath, 'merge-base'), {
-        allowed_extensions: ['.json', '.yaml'],
-        load_only_first_match: true,
+        allowedExtensions: ['.json', '.yaml'],
+        loadOnlyFirstMatch: true,
       });
       const configJsonFirst = await loaderJsonFirst.load();
 
@@ -56,8 +56,8 @@ describe('ConfigLoader advanced features', () => {
 
     test('should load different file when extension order changes', async () => {
       const loaderYamlFirst = new ConfigLoader(path.join(fixturesPath, 'merge-base'), {
-        allowed_extensions: ['.yaml', '.json'],
-        load_only_first_match: true,
+        allowedExtensions: ['.yaml', '.json'],
+        loadOnlyFirstMatch: true,
       });
       const configYamlFirst = await loaderYamlFirst.load();
 
@@ -74,7 +74,7 @@ describe('ConfigLoader advanced features', () => {
 
       for (const ext of extensions) {
         const loader = new ConfigLoader(path.join(fixturesPath, 'test'), {
-          allowed_extensions: [ext],
+          allowedExtensions: [ext],
         });
 
         // Should not throw error even if file doesn't exist

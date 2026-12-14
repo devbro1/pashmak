@@ -108,9 +108,9 @@ describe('basic tests for loadConfig and ConfigLoader', () => {
       expect(config.name).toBe('test-app');
     });
 
-    test('should respect custom allowed_extensions option', async () => {
+    test('should respect custom allowedExtensions option', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'app'), {
-        allowed_extensions: ['.json'],
+        allowedExtensions: ['.json'],
       });
       const config = await loader.load();
       expect(config.name).toBe('test-app');
@@ -118,7 +118,7 @@ describe('basic tests for loadConfig and ConfigLoader', () => {
 
     test('should not load files with excluded extensions', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'server'), {
-        allowed_extensions: ['.json'],
+        allowedExtensions: ['.json'],
       });
       const config = await loader.load();
       expect(config).toEqual({});
@@ -160,19 +160,19 @@ describe('basic tests for loadConfig and ConfigLoader', () => {
       });
     });
 
-    test('should use custom node_env option', async () => {
+    test('should use custom nodeEnv option', async () => {
       const config = await loadConfig(path.join(fixturesPath, 'databases'), {
-        node_env: 'production',
+        nodeEnv: 'production',
       });
       expect(config.db_name).toBe('prod_db');
     });
   });
 
-  describe('load_only_first_match option', () => {
+  describe('loadOnlyFirstMatch option', () => {
     test('should load only first matching file when enabled', async () => {
       // This test assumes multiple files with same base name but different extensions
       const loader = new ConfigLoader(path.join(fixturesPath, 'server'), {
-        load_only_first_match: true,
+        loadOnlyFirstMatch: true,
       });
       const config = await loader.load();
       expect(config).toBeDefined();
@@ -180,7 +180,7 @@ describe('basic tests for loadConfig and ConfigLoader', () => {
 
     test('should merge all matching files when disabled', async () => {
       const loader = new ConfigLoader(path.join(fixturesPath, 'server'), {
-        load_only_first_match: false,
+        loadOnlyFirstMatch: false,
       });
       const config = await loader.load();
       expect(config).toBeDefined();
