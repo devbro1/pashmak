@@ -3,7 +3,14 @@ import { createSecureServer as createHttp2SecureServer, createServer as createHt
 import { createServer as createServerSecured } from 'node:https';
 import { Readable } from 'node:stream';
 import { context_provider, ctx } from '@devbro/neko-context';
-import { CompiledRoute, type HttpMethod, type Request, Route, type Router } from '@devbro/neko-router';
+import {
+  CompiledRoute,
+  type HttpMethod,
+  type Request,
+  Route,
+  RouteParamDecodeError,
+  type Router,
+} from '@devbro/neko-router';
 import formidable from 'formidable';
 // @ts-expect-error
 import { firstValues } from 'formidable/src/helpers/firstValues.js';
@@ -11,6 +18,7 @@ import qs from 'qs';
 import {
   BunConfigurationError,
   BunNotAvailableError,
+  HttpBadRequestError,
   HttpError,
   HttpNotFoundError,
   HttpUnsupportedMediaTypeError,
@@ -168,7 +176,15 @@ export class HttpServer {
           ctx().set('response', res);
           ctx().set('requestId', this.generateRequestId(req, res));
 
-          let compiledRoute = this.router?.getCompiledRoute(req as Request, res);
+          let compiledRoute: CompiledRoute | undefined;
+          try {
+            compiledRoute = this.router?.getCompiledRoute(req as Request, res);
+          } catch (err) {
+            if (err instanceof RouteParamDecodeError) {
+              throw new HttpBadRequestError(err.message, 'INVALID_ROUTE_PARAMETER');
+            }
+            throw err;
+          }
 
           if (req.method === 'OPTIONS' && compiledRoute === undefined) {
             compiledRoute = await this.handleOptionsRequest(req as Request, res);

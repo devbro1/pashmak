@@ -22,9 +22,14 @@ export function Model(
   });
 }
 
+/**
+ * Injects a route parameter, URL-decoded and returned as is.
+ * Returns `undefined` only when the parameter is absent.
+ * @param param_name name of the route parameter, e.g. `id` for `/:id`
+ */
 export function Param(param_name: string): ParameterDecorator {
   return createParamDecorator(() => {
-    return ctx().get<Request>('request').params[param_name] || undefined;
+    return ctx().get<Request>('request').params[param_name];
   });
 }
 
