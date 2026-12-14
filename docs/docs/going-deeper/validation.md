@@ -6,7 +6,7 @@ sidebar_position: 11
 
 Pashmak does not implement its own validation library. Instead, it provides built-in validation support through the `@ValidatedRequest` decorator, which integrates with popular validation libraries like Yup and Zod.
 
-During creating a new pashmak project, you can choose to include validation support with Yup or Zod. If you did not include it during project creation, you can manually add validation support by installing the required packages and adjusting `src/helpers/validation.ts`.
+During creating a new pashmak project, you can choose to include validation support with Yup or Zod. Only the library you select is installed in your project: `@devbro/pashmak` itself does not depend on any validation library. If you did not include it during project creation, you can manually add validation support by installing the required packages and adjusting `src/helpers/validation.ts`.
 
 if you decide to use Both Yup and Zod, you can do that as well:
 

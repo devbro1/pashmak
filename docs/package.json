@@ -1,6 +1,6 @@
 {
   "name": "docs",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "description": "Official Pashmak documentation site - because even great code deserves great docs",
   "private": true,
   "scripts": {
