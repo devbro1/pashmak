@@ -10,14 +10,15 @@ Pashmak does not implement its own validation library. Instead, it provides vali
 
 `pashmak create project` asks which validation library to use, or takes it from `--validation-library`:
 
-| Value     | Library                                            | Installs             |
-| --------- | -------------------------------------------------- | -------------------- |
-| `yup`     | [Yup](https://github.com/jquense/yup)              | `yup`                |
-| `zod`     | [Zod](https://zod.dev/)                            | `zod@^4`             |
-| `ajv`     | [Ajv](https://ajv.js.org/) (JSON Schema)           | `ajv`, `ajv-formats` |
-| `typebox` | [TypeBox](https://github.com/sinclairzx81/typebox) | `typebox`            |
-| `valibot` | [Valibot](https://valibot.dev/)                    | `valibot`            |
-| `none`    | no request validation                              | nothing              |
+| Value     | Library                                                       | Installs             |
+| --------- | ------------------------------------------------------------- | -------------------- |
+| `yup`     | [Yup](https://github.com/jquense/yup)                         | `yup`                |
+| `zod`     | [Zod](https://zod.dev/)                                       | `zod@^4`             |
+| `ajv`     | [Ajv](https://ajv.js.org/) (JSON Schema)                      | `ajv`, `ajv-formats` |
+| `typebox` | [TypeBox](https://github.com/sinclairzx81/typebox)            | `typebox`            |
+| `valibot` | [Valibot](https://valibot.dev/)                               | `valibot`            |
+| `generic` | your own validation: a `ValidatedRequest` template to fill in | nothing              |
+| `none`    | no request validation                                         | nothing              |
 
 Only the library you select is installed in your project: `@devbro/pashmak` itself does not depend on any validation library.
 
@@ -288,6 +289,50 @@ export class UserController extends BaseController {
 
 Invalid bodies throw Valibot's `ValiError`.
 
+## Writing your own validation (generic)
+
+Choose `generic` to validate requests your own way, without any library. Nothing is installed; `src/helpers/validation.ts` becomes a template marked with `TODO` comments for you to change:
+
+- `Validator<T>`: a function that receives the request body and returns the validated value, or throws.
+- `ValidationError`: thrown by validators, with messages by field: `new ValidationError({ email: ["must be an email"] })`.
+- `ValidatedRequest(validator)`: runs the validator on the request body and injects its result.
+- `formatValidationError(err)`: returns the `errors` of a `ValidationError` for the 422 response.
+
+```ts
+import { BaseController, Controller, Post } from "@devbro/pashmak/router";
+import {
+  ValidatedRequest,
+  ValidationError,
+  type Validator,
+} from "@/helpers/validation";
+
+type CreateUser = { name: string; email: string };
+
+const createUserValidation: Validator<CreateUser> = (body: any) => {
+  const errors: Record<string, string[]> = {};
+  if (typeof body?.name !== "string" || body.name.length < 2) {
+    errors.name = ["must have at least 2 characters"];
+  }
+  if (typeof body?.email !== "string" || !body.email.includes("@")) {
+    errors.email = ["must be an email"];
+  }
+  if (Object.keys(errors).length > 0) {
+    throw new ValidationError(errors);
+  }
+  return { name: body.name, email: body.email };
+};
+
+@Controller("/api/v1/users")
+export class UserController extends BaseController {
+  @Post()
+  async create(@ValidatedRequest(createUserValidation) data: CreateUser) {
+    return await User.create(data);
+  }
+}
+```
+
+Validators may be `async`, for example to check that an email is not taken. The code generators write a `Validator` for the create and update bodies that you complete. A project with `src/helpers/validation.ts` but none of the supported libraries in `package.json` is detected as `generic`.
+
 ## Error Handling
 
 When validation fails, the helper throws the library's own error. The error handler in `src/initialize.ts` asks the helper to format it and answers with status 422:
@@ -329,6 +374,7 @@ The `errors` payload depends on the library:
 | Ajv     | messages by field path: `{ "address.city": ["must be string"] }`; `root` for the body itself   |
 | TypeBox | messages by field path, like Ajv; missing properties are reported as `is required`             |
 | Valibot | the `v.flatten()` result: `{ root?: [...], nested?: { "address.city": [...] } }`               |
+| Generic | the `errors` given to the helper's `ValidationError`, e.g. `{ "email": ["must be an email"] }` |
 
 ## Validation Best Practices
 

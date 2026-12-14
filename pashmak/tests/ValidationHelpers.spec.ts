@@ -25,7 +25,7 @@ const generatedDir = path.join(__dirname, ".generated");
  * Builds a `{ name: string with at least 2 characters }` schema, per library.
  * Every library with a helper must have an entry.
  */
-const schemas: Record<string, () => Promise<unknown>> = {
+const schemas: Record<string, (helper: any) => Promise<unknown>> = {
   yup: async () => {
     const yup = await import("yup");
     return yup.object({ name: yup.string().required().min(2) });
@@ -41,6 +41,13 @@ const schemas: Record<string, () => Promise<unknown>> = {
   valibot: async () => {
     const v = await import("valibot");
     return v.object({ name: v.pipe(v.string(), v.minLength(2)) });
+  },
+  // the generic helper takes a validator function written by the project
+  generic: async (helper) => (body: { name?: unknown }) => {
+    if (typeof body.name !== "string" || body.name.length < 2) {
+      throw new helper.ValidationError({ name: ["min 2 characters"] });
+    }
+    return { name: body.name };
   },
   ajv: async () => ({
     type: "object",
@@ -88,24 +95,28 @@ describe("generated validation helpers", () => {
     test("ValidatedRequest returns the validated body", async () => {
       const helper = await loadHelper(library);
       request.body = { name: "pashmak" };
-      const validate = helper.ValidatedRequest(await schemas[library]());
+      const validate = helper.ValidatedRequest(await schemas[library](helper));
       await expect(validate()).resolves.toEqual({ name: "pashmak" });
     });
 
-    test("ValidatedRequest accepts a function returning the schema", async () => {
-      const helper = await loadHelper(library);
-      const schema = await schemas[library]();
-      request.body = { name: "pashmak" };
-      await expect(helper.ValidatedRequest(() => schema)()).resolves.toEqual({
-        name: "pashmak",
-      });
-    });
+    // a generic validator is itself a function, so it has no schema factory
+    test.skipIf(library === "generic")(
+      "ValidatedRequest accepts a function returning the schema",
+      async () => {
+        const helper = await loadHelper(library);
+        const schema = await schemas[library](helper);
+        request.body = { name: "pashmak" };
+        await expect(helper.ValidatedRequest(() => schema)()).resolves.toEqual({
+          name: "pashmak",
+        });
+      },
+    );
 
     test("invalid bodies throw an error formatValidationError understands", async () => {
       const helper = await loadHelper(library);
       request.body = { name: "a" };
       const err = await helper
-        .ValidatedRequest(await schemas[library]())()
+        .ValidatedRequest(await schemas[library](helper))()
         .then(() => undefined)
         .catch((e: unknown) => e);
 
@@ -250,6 +261,28 @@ describe("generated validation helpers", () => {
       expect(helper.formatValidationError(err)).toEqual({
         nested: { name: ["name is taken"] },
       });
+    });
+  });
+
+  describe("generic", () => {
+    test("formatValidationError returns the errors of a ValidationError", async () => {
+      const helper = (await loadHelper("generic")) as Helper & {
+        ValidationError: new (errors: Record<string, string[]>) => Error;
+      };
+      const errors = { email: ["must be an email"] };
+      expect(
+        helper.formatValidationError(new helper.ValidationError(errors)),
+      ).toEqual(errors);
+    });
+
+    test("async validators are awaited", async () => {
+      const helper = await loadHelper("generic");
+      request.body = { id: 1 };
+      const validate = helper.ValidatedRequest(async (body: any) => ({
+        ...body,
+        checked: true,
+      }));
+      await expect(validate()).resolves.toEqual({ id: 1, checked: true });
     });
   });
 });

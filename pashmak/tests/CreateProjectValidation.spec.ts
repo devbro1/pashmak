@@ -98,6 +98,13 @@ describe("validation library registry", () => {
       expect(await withDeps(deps)).toBe(value);
     });
 
+    test("a helper without a known library is the generic helper", async () => {
+      await fs.mkdir(path.join(dir, "src", "helpers"), { recursive: true });
+      await fs.writeFile(path.join(dir, "src", "helpers", "validation.ts"), "");
+      expect(await withDeps({ express: "*" })).toBe("generic");
+      expect(await withDeps({ zod: "*" })).toBe("zod");
+    });
+
     test("falls back to none", async () => {
       expect(await withDeps({ express: "*" })).toBe("none");
       expect(await detectValidationLibrary(path.join(dir, "missing"))).toBe(
@@ -169,7 +176,7 @@ describe("create project validation templates", () => {
       expect(exists).toBe(library.hasHelper);
       if (exists) {
         const helper = await fs.readFile(helperPath, "utf-8");
-        expect(helper).toContain("export function ValidatedRequest(");
+        expect(helper).toMatch(/export function ValidatedRequest[<(]/);
         expect(helper).toContain("export function formatValidationError(");
         for (const spec of library.packages ?? []) {
           expect(helper).toContain(`from "${packageName(spec)}"`);
