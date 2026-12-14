@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Separator } from "@inquirer/prompts";
+import { Separator, select } from "@inquirer/prompts";
 import handlebars from "handlebars";
 import {
   type ProviderOption,
@@ -136,49 +136,24 @@ export function packageName(spec: string): string {
 }
 
 /**
- * Finds the validation library a project uses from its `package.json`:
- * the first library whose main package (the first in its `packages`) is
- * listed as a dependency. A project with none of them but with a
- * `src/helpers/validation.ts` helper uses the generic helper.
+ * Picks the validation library for a code generator: the value given with
+ * `--validation-library`, or the answer to a prompt when none is given.
+ * Nothing is guessed from the project (its `package.json` or files).
  *
- * @param rootDir - project root folder
- * @returns the library key: a library, `generic`, or `none`
- */
-export async function detectValidationLibrary(
-  rootDir: string,
-): Promise<string> {
-  let deps: Record<string, string> = {};
-  try {
-    const pkg = JSON.parse(
-      await fs.readFile(path.join(rootDir, "package.json"), "utf-8"),
-    );
-    deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  } catch {}
-
-  const found = libraries.find(
-    (l) => l.packages?.length && packageName(l.packages[0]) in deps,
-  );
-  if (found) return found.value;
-
-  const helper = path.join(rootDir, "src", "helpers", "validation.ts");
-  const hasHelper = await fs.stat(helper).then(
-    () => true,
-    () => false,
-  );
-  return hasHelper ? GENERIC_VALIDATION : NO_VALIDATION;
-}
-
-/**
- * Picks the validation library for a code generator: the given value when
- * present, otherwise the one detected in the project at `rootDir`.
+ * @param given - library key from the command line, if any
+ * @returns the library definition
+ * @throws Error when the key is unknown
  */
 export async function chooseValidationLibrary(
-  rootDir: string,
   given: string | undefined,
 ): Promise<ValidationLibrary> {
-  return resolveValidationLibrary(
-    given ?? (await detectValidationLibrary(rootDir)),
-  );
+  const value =
+    given ??
+    (await select({
+      message: "Select the validation library of this project",
+      choices: validationService.choices?.() ?? [],
+    }));
+  return resolveValidationLibrary(value);
 }
 
 async function templatesDir(): Promise<string> {

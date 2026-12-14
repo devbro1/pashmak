@@ -41,7 +41,7 @@ The helper is your code: change it as you like, for example to report errors in 
 
 ## Code generators
 
-`pashmak create feature --validations` and `pashmak generate controller` write create/update schemas for the project's library. The library is detected from the dependencies in `package.json`; pass `--validation-library <name>` to choose it yourself.
+`pashmak create feature --validations` and `pashmak generate controller` write create/update schemas for the project's library. Pass the library with `--validation-library <name>`; without it, the command asks which one to use. Nothing is guessed from `package.json` or the project files.
 
 ## Switching or combining libraries
 
@@ -405,7 +405,7 @@ export class UserController extends BaseController {
 }
 ```
 
-Validators may be `async`, for example to check that an email is not taken. The code generators write a `Validator` for the create and update bodies that you complete. A project with `src/helpers/validation.ts` but none of the supported libraries in `package.json` is detected as `generic`.
+Validators may be `async`, for example to check that an email is not taken. The code generators write a `Validator` for the create and update bodies that you complete. Pass `--validation-library generic` to the generators to get them.
 
 ## Error Handling
 

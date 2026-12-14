@@ -22,7 +22,7 @@ export class GenerateControllerCommand extends Command {
   name = Option.String({ required: true });
 
   validationLibrary = Option.String("--validation-library", {
-    description: `Validation library for the request schemas (${validationLibraryKeys()}). Detected from package.json when omitted`,
+    description: `Validation library for the request schemas (${validationLibraryKeys()}). Asked when omitted`,
     required: false,
   });
 
@@ -51,10 +51,7 @@ export class GenerateControllerCommand extends Command {
     const compiledTemplate = handlebars.compile(
       (await fs.readFile(path.join(dirname, "./controller.tpl"))).toString(),
     );
-    const validation = await chooseValidationLibrary(
-      rootDir,
-      this.validationLibrary,
-    );
+    const validation = await chooseValidationLibrary(this.validationLibrary);
     const template = await compiledTemplate({
       hasValidatedRequest: validation.hasHelper,
       validationSchemas: await renderValidationTemplate(
