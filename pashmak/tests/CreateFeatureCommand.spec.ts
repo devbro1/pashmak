@@ -32,7 +32,14 @@ describe("CreateFeatureCommand", () => {
   };
 
   test("should create feature with all files when --all flag is given", async () => {
-    await runCommand(["create", "feature", "--all", "BlogPost"]);
+    await runCommand([
+      "create",
+      "feature",
+      "--all",
+      "--validation-library",
+      "none",
+      "BlogPost",
+    ]);
 
     const featureDir = path.join(testDir, "src", "app", "features", "blogPost");
 

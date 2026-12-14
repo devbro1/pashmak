@@ -1,4 +1,3 @@
-import { config } from "@devbro/neko-config";
 import { Case } from "change-case-all";
 import { Command, Option } from "clipanion";
 import * as fs from "fs/promises";
@@ -22,26 +21,21 @@ export class GenerateControllerCommand extends Command {
   name = Option.String({ required: true });
 
   validationLibrary = Option.String("--validation-library", {
-    description: `Validation library for the request schemas (${validationLibraryKeys()}). Detected from package.json when omitted`,
+    description: `Validation library for the request schemas (${validationLibraryKeys()}). Asked when omitted`,
     required: false,
   });
 
+  /**
+   * Writes `src/app/controllers/<Name>Controller.ts`: a CRUD controller whose
+   * create and update bodies are validated with the selected library (no
+   * validation with `none`).
+   */
   async execute() {
     const rootDir = process.cwd();
+    const className = Case.pascal(this.name);
 
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const secondsOfDay = String(
-      date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds(),
-    ).padStart(5, "0");
-
-    const fixed_name = Case.snake(this.name);
-    const filename = `${Case.capital(this.name)}Controller.ts`;
-    this.context.stdout.write(`creating migration file ${filename}\n`);
-
-    await fs.mkdir(config.get("migration.path"), { recursive: true });
+    // resolved before writing anything, so an unknown library fails early
+    const validation = await chooseValidationLibrary(this.validationLibrary);
 
     let dirname = typeof __dirname === "string" ? __dirname : undefined;
     if (!dirname) {
@@ -51,27 +45,24 @@ export class GenerateControllerCommand extends Command {
     const compiledTemplate = handlebars.compile(
       (await fs.readFile(path.join(dirname, "./controller.tpl"))).toString(),
     );
-    const validation = await chooseValidationLibrary(
-      rootDir,
-      this.validationLibrary,
-    );
-    const template = await compiledTemplate({
+    const template = compiledTemplate({
       hasValidatedRequest: validation.hasHelper,
       validationSchemas: await renderValidationTemplate(
         validation,
         "schemas.ts",
-        {
-          className: Case.pascal(this.name),
-        },
+        { className },
       ),
-      className: Case.pascal(this.name),
+      className,
       classNameLower: Case.snake(this.name),
       routeName: Case.kebab(pluralize(this.name)),
     });
 
-    await fs.writeFile(
-      path.join(rootDir, "src/app/controllers", filename),
-      template,
+    const controllersDir = path.join(rootDir, "src", "app", "controllers");
+    const filename = `${className}Controller.ts`;
+    await fs.mkdir(controllersDir, { recursive: true });
+    await fs.writeFile(path.join(controllersDir, filename), template);
+    this.context.stdout.write(
+      `Created src/app/controllers/${filename} (${validation.value})\n`,
     );
   }
 }

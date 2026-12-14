@@ -75,7 +75,7 @@ export class CreateFeatureCommand extends Command {
   });
 
   validationLibrary = Option.String("--validation-library", {
-    description: `Validation library used by --validations (${validationLibraryKeys()}). Detected from package.json when omitted`,
+    description: `Validation library used by --validations (${validationLibraryKeys()}). Asked when omitted`,
     required: false,
   });
 
@@ -169,7 +169,7 @@ export class CreateFeatureCommand extends Command {
 
     // resolved before writing anything, so an unknown library fails early
     const validationLibrary = this.withValidations
-      ? await chooseValidationLibrary(rootDir, this.validationLibrary)
+      ? await chooseValidationLibrary(this.validationLibrary)
       : undefined;
 
     await fs.mkdir(featureDir, { recursive: true });
@@ -193,6 +193,8 @@ export class CreateFeatureCommand extends Command {
       withModel: this.withModel,
       withQueryScopes: this.withQueryScopes,
       withValidations: this.withValidations,
+      // the controller validates requests only when the library has a helper
+      validationHelper: validationLibrary?.hasHelper ?? false,
       withQueue: this.withQueue,
       withCron: this.withCron,
       withMigration: this.withMigration,

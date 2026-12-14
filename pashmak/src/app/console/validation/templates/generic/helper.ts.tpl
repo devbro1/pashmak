@@ -1,16 +1,21 @@
 import { ctx } from "@devbro/pashmak/context";
-import { createParamDecorator, type Request } from "@devbro/pashmak/router";
+import {
+  createParamDecorator,
+  getRequestPart,
+  type Request,
+  type RequestPart,
+} from "@devbro/pashmak/router";
 
 // This project uses its own request validation. Everything below is a
 // starting point: change it to fit the way you validate requests.
 
 /**
- * Checks a request body. Returns the validated value, or throws a
+ * Checks one part of a request. Returns the validated value, or throws a
  * {@link ValidationError} describing what is wrong.
  */
-export type Validator<T = unknown> = (body: unknown) => T | Promise<T>;
+export type Validator<T = unknown> = (data: unknown) => T | Promise<T>;
 
-/** Thrown by validators when a request body is invalid. */
+/** Thrown by validators when a request part is invalid. */
 export class ValidationError extends Error {
   /**
    * @param errors - messages by field, e.g. `{ email: ["must be an email"] }`
@@ -22,17 +27,23 @@ export class ValidationError extends Error {
 }
 
 /**
- * Validates the request body with `validator` and injects its result.
+ * Runs a validator on one part of the request and
+ * injects its result.
  *
- * @param validator - function that checks the body, see {@link Validator}
+ * @param validator - the validator, see {@link Validator}
+ * @param part - the request part to validate: `"body"` (default), `"params"`,
+ *   `"query"`, `"headers"` or `"cookies"`
  */
-export function ValidatedRequest<T>(validator: Validator<T>): ParameterDecorator {
+export function ValidatedRequest<T>(
+  validator: Validator<T>,
+  part: RequestPart = "body",
+): ParameterDecorator {
   return createParamDecorator(async () => {
-    const requestBody = ctx().get<Request>("request").body;
+    const data = getRequestPart(ctx().get<Request>("request"), part);
 
     // TODO: add anything every request needs before or after validation,
     // e.g. trimming strings or calling a validation library
-    return await validator(requestBody);
+    return await validator(data);
   });
 }
 
