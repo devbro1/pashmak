@@ -60,6 +60,15 @@ const libraries: ValidationLibrary[] = [
     packages: ["ajv", "ajv-formats"],
   },
   {
+    value: "typebox",
+    name: "TypeBox",
+    description:
+      "JSON Schema type builder, https://github.com/sinclairzx81/typebox",
+    local: true,
+    hasHelper: true,
+    packages: ["typebox"],
+  },
+  {
     value: NO_VALIDATION,
     name: "None",
     description: "Do not add request validation",
