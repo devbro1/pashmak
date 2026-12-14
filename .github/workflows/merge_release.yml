@@ -3,7 +3,7 @@ name: merge-release
 # Merges the latest release branch (release/YYYY-MM-DD or releases/YYYY-MM-DD) into master:
 #   1. find the release branch with the most recent date in its name
 #   2. merge latest master into it (so it is tested against current master) and push it
-#   3. run the full test suite on that exact commit
+#   3. dispatch run-all-tests on the release branch and wait for it to pass
 #   4. fast-forward master to the tested commit
 
 on:
@@ -103,10 +103,38 @@ jobs:
   tests:
     needs: prepare
     if: needs.prepare.outputs.needs_merge == 'true'
-    uses: ./.github/workflows/run-all-tests.yml
-    with:
-      ref: ${{ needs.prepare.outputs.sha }}
-    secrets: inherit
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      # Dispatch run-all-tests on the release branch (so it checks out that branch) and wait for it.
+      - name: Run all tests on release branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run run-all-tests.yml --ref "$BRANCH"
+
+          run_id=""
+          for _ in $(seq 1 30); do
+            sleep 10
+            run_id=$(gh run list --workflow run-all-tests.yml --branch "$BRANCH" --event workflow_dispatch \
+              --json databaseId,headSha,createdAt \
+              --jq "map(select(.headSha == \"$SHA\" and .createdAt >= \"$started_at\")) | .[0].databaseId // empty")
+            [ -n "$run_id" ] && break
+          done
+
+          if [ -z "$run_id" ]; then
+            echo "::error::Could not find the dispatched run-all-tests run for $BRANCH ($SHA)."
+            exit 1
+          fi
+
+          echo "Waiting for run-all-tests: https://github.com/$GH_REPO/actions/runs/$run_id"
+          gh run watch "$run_id" --exit-status --interval 30
 
   merge:
     needs: [prepare, tests]

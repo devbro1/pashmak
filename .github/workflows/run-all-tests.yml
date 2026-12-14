@@ -2,12 +2,6 @@ name: run-all-tests
 
 on:
   workflow_call:
-    inputs:
-      ref:
-        description: "Git ref (branch or SHA) to test. Defaults to the triggering ref."
-        type: string
-        required: false
-        default: ""
   workflow_dispatch:
   pull_request:
 
@@ -24,8 +18,6 @@ jobs:
         runtime: [node, bun]
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -46,7 +38,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: Install dependencies
         run: ${{ matrix.runtime == 'bun' && 'bun install' || 'yarn' }}
       - name: Build packages
@@ -64,8 +56,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -86,7 +76,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-config
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -103,8 +93,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -125,7 +113,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-context
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -142,8 +130,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -164,7 +150,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-helper
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -181,8 +167,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -203,7 +187,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-http
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -220,8 +204,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -242,7 +224,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-logger
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -259,8 +241,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -281,7 +261,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-mailer
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -298,8 +278,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -320,7 +298,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-router
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -337,8 +315,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -359,7 +335,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-scheduler
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -376,8 +352,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -398,7 +372,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-storage
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -415,8 +389,6 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -437,7 +409,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: pashmak
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -472,8 +444,6 @@ jobs:
       MEMCACHE_HOST: localhost
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -494,7 +464,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-cache
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -526,8 +496,6 @@ jobs:
       DB_NAME: testdb
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -548,7 +516,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-orm
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -614,8 +582,6 @@ jobs:
       AWS_SECRET_ACCESS_KEY: test
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -636,7 +602,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-queue
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
@@ -682,8 +648,6 @@ jobs:
       MYSQL_DATABASE: testdb
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -704,7 +668,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: neko-sql
         run: |
@@ -750,8 +714,6 @@ jobs:
       REDIS_HOST: localhost
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26.x"
@@ -772,7 +734,7 @@ jobs:
         with:
           path: |
             **/dist
-          key: devbro-packages-${{ matrix.runtime }}-${{ inputs.ref || github.sha }}
+          key: devbro-packages-${{ matrix.runtime }}-${{ github.sha }}
       - name: run tests
         working-directory: test-app
         run: ${{ matrix.runtime == 'bun' && 'bun run --bun test' || 'yarn test' }}
