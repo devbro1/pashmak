@@ -256,9 +256,7 @@ describe('Config class tests', () => {
       await c.load({ version: 1 });
       c.lock();
 
-      await expect(c.load({ version: 2 })).rejects.toThrow(
-        'Config is locked and cannot be modified.'
-      );
+      await expect(c.load({ version: 2 })).rejects.toThrow('Config is locked and cannot be modified.');
       expect(c.get('version')).toBe(1);
     });
 
@@ -267,9 +265,7 @@ describe('Config class tests', () => {
       await c.load({ value: 'before-lock' });
       c.lock();
 
-      await expect(c.load({ value: 'blocked' })).rejects.toThrow(
-        'Config is locked and cannot be modified.'
-      );
+      await expect(c.load({ value: 'blocked' })).rejects.toThrow('Config is locked and cannot be modified.');
 
       c.unlock();
       await c.load({ value: 'after-unlock' });

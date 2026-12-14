@@ -1,22 +1,22 @@
 export default {
   default: {
-    provider: "memory",
+    provider: 'memory',
     config: {
-      default_from: "no-reply@devbro.com",
+      default_from: 'no-reply@devbro.com',
     },
   },
 };
 
 export const $prod = {
   default: {
-    provider: "ses",
+    provider: 'ses',
     // credentials are loaded as env vars
   },
 };
 
 export const $test = {
   default: {
-    provider: "memory",
+    provider: 'memory',
     // credentials are loaded as env vars
   },
 };

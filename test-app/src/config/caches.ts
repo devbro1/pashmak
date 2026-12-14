@@ -1,15 +1,15 @@
 export default {
   default: {
-    provider: "disabled",
+    provider: 'disabled',
     config: {},
   },
 };
 
 export const $prod = {
   default: {
-    provider: "redis",
+    provider: 'redis',
     config: {
-      url: "redis://redis:6379",
+      url: 'redis://redis:6379',
     },
   },
 };

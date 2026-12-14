@@ -5,12 +5,7 @@ import { loadPackage } from '../../helper.mjs';
 import { Query } from '../../Query.mjs';
 import { Schema } from '../../Schema.mjs';
 import type { CompiledSql } from '../../types.mjs';
-import {
-  BunSqliteAdapter,
-  isBunRuntime,
-  type SqliteDriver,
-  type SqliteDriverDatabase,
-} from './BunSqliteAdapter.mjs';
+import { BunSqliteAdapter, isBunRuntime, type SqliteDriver, type SqliteDriverDatabase } from './BunSqliteAdapter.mjs';
 import { SqliteQueryGrammar } from './SqliteQueryGrammar.mjs';
 import { SqliteSchemaGrammar } from './SqliteSchemaGrammar.mjs';
 

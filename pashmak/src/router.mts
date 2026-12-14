@@ -1,25 +1,21 @@
-import { ctx } from "@devbro/neko-context";
-import { HttpNotFoundError } from "@devbro/neko-http/errors";
-import type { BaseModel } from "@devbro/neko-orm";
-import {
-  createParamDecorator,
-  type Request,
-  type Response,
-} from "@devbro/neko-router";
+import { ctx } from '@devbro/neko-context';
+import { HttpNotFoundError } from '@devbro/neko-http/errors';
+import type { BaseModel } from '@devbro/neko-orm';
+import { createParamDecorator, type Request, type Response } from '@devbro/neko-router';
 
-export * from "@devbro/neko-router";
+export * from '@devbro/neko-router';
 
 export function Model(
   model: typeof BaseModel,
-  param_name: string = "id",
-  model_field: string = "id",
+  param_name: string = 'id',
+  model_field: string = 'id'
 ): ParameterDecorator {
   return createParamDecorator(async () => {
     const rc = await model.findOne({
-      [model_field]: ctx().get<Request>("request").params[param_name],
+      [model_field]: ctx().get<Request>('request').params[param_name],
     });
     if (!rc) {
-      throw new HttpNotFoundError("Object not found", "OBJECT_NOT_FOUND");
+      throw new HttpNotFoundError('Object not found', 'OBJECT_NOT_FOUND');
     }
 
     return rc;
@@ -28,12 +24,12 @@ export function Model(
 
 export function Param(param_name: string): ParameterDecorator {
   return createParamDecorator(() => {
-    return ctx().get<Request>("request").params[param_name] || undefined;
+    return ctx().get<Request>('request').params[param_name] || undefined;
   });
 }
 
 /** A part of a request that can be validated. */
-export type RequestPart = "body" | "params" | "query" | "headers" | "cookies";
+export type RequestPart = 'body' | 'params' | 'query' | 'headers' | 'cookies';
 
 /**
  * Parses a `Cookie` request header into an object. Values are URI decoded
@@ -46,12 +42,10 @@ export type RequestPart = "body" | "params" | "query" | "headers" | "cookies";
  * @param header - value of the `Cookie` header
  * @returns cookie values by name
  */
-export function parseCookies(
-  header: string | undefined,
-): Record<string, string> {
+export function parseCookies(header: string | undefined): Record<string, string> {
   const cookies: Record<string, string> = {};
-  for (const pair of (header ?? "").split(";")) {
-    const eq = pair.indexOf("=");
+  for (const pair of (header ?? '').split(';')) {
+    const eq = pair.indexOf('=');
     if (eq === -1) continue;
     const name = pair.slice(0, eq).trim();
     if (!name || name in cookies) continue;
@@ -87,26 +81,23 @@ export function parseCookies(
  */
 export function getRequestPart(request: Request, part: RequestPart): unknown {
   switch (part) {
-    case "body":
+    case 'body':
       return request.body;
-    case "params":
+    case 'params':
       return { ...request.params };
-    case "query":
+    case 'query':
       return { ...request.query };
-    case "headers":
+    case 'headers':
       return { ...request.headers };
-    case "cookies":
+    case 'cookies':
       return parseCookies(request.headers?.cookie);
     default:
       throw new Error(`unknown request part: ${part as string}`);
   }
 }
 
-export function ApiDocumentation(
-  open_api_url: string,
-  renderer: "redoc" | "rapidoc" = "redoc",
-) {
-  if (renderer === "redoc") {
+export function ApiDocumentation(open_api_url: string, renderer: 'redoc' | 'rapidoc' = 'redoc') {
+  if (renderer === 'redoc') {
     return (req: Request, res: Response) => {
       const html = `<!DOCTYPE html>
 <html>
@@ -133,12 +124,12 @@ export function ApiDocumentation(
   </body>
 </html>`;
 
-      res.setHeader("Content-Type", "text/html");
+      res.setHeader('Content-Type', 'text/html');
       return html;
     };
   }
 
-  if (renderer === "rapidoc") {
+  if (renderer === 'rapidoc') {
     return (req: Request, res: Response) => {
       const html = `<!DOCTYPE html>
 <html>
@@ -167,7 +158,7 @@ export function ApiDocumentation(
   </body>
 </html>`;
 
-      res.setHeader("Content-Type", "text/html");
+      res.setHeader('Content-Type', 'text/html');
       return html;
     };
   }

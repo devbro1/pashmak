@@ -344,20 +344,14 @@ export function spellOrdinal(num: number): string {
  * round([1.5, NaN, 2.7], {precision: 0}) // [2, NaN, 3]
  * ```
  */
-export function round(
-  number: number,
-  options?: { precision?: number; method?: 'round' | 'ceil' | 'floor' }
-): number;
+export function round(number: number, options?: { precision?: number; method?: 'round' | 'ceil' | 'floor' }): number;
 export function round(
   number: number[],
   options?: { precision?: number; method?: 'round' | 'ceil' | 'floor' }
 ): number[];
 export function round(
   number: number | number[],
-  {
-    precision = 1,
-    method = 'round',
-  }: { precision?: number; method?: 'round' | 'ceil' | 'floor' } = {}
+  { precision = 1, method = 'round' }: { precision?: number; method?: 'round' | 'ceil' | 'floor' } = {}
 ): number | number[] {
   if (Array.isArray(number)) {
     return number.map((n) => {

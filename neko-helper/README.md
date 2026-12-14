@@ -82,7 +82,6 @@ const apiKey = getEnv('API_KEY', 'default-key');
 
 Import: `import { Arr } from '@devbro/neko-helper';`
 
-
 #### `Arr.evaluateAllBranches(obj: Record<string, any>, func: (node: any) => any): Promise<Record<string, any>>`
 
 Recursively traverses an object or array and applies an async function to all branches (objects and arrays), returning a new object with the transformed branches. Leaves primitive values unchanged.
@@ -92,8 +91,8 @@ const input = {
   a: 1,
   b: {
     c: 2,
-    d: [3, 4]
-  }
+    d: [3, 4],
+  },
 };
 
 const result = await Arr.evaluateAllBranches(input, async (branch) => {
@@ -111,11 +110,13 @@ const result = await Arr.evaluateAllBranches(input, async (branch) => {
 ```
 
 **Use Cases:**
+
 - Transforming or validating all nested arrays/objects in a data structure
 - Recursively applying a normalization or filtering function
 - Preparing deeply nested data for serialization or API output
 
 ---
+
 #### `Arr.intersperse<T, S>(arr: T[], sep: S): (T | S)[]`
 
 Insert a separator between array elements.
@@ -640,7 +641,7 @@ const value: JSONValue = 'can be any JSON-compatible value';
 - `sample<T>(arr: T[]): T`
 - `sum(arr: number[]): number`
 - `average(arr: number[]): number`
- - `evaluateAllBranches(obj: Record<string, any>, func: (node: any) => any): Promise<Record<string, any>>`
+- `evaluateAllBranches(obj: Record<string, any>, func: (node: any) => any): Promise<Record<string, any>>`
 
 ### Number Module (`Num`)
 
@@ -755,11 +756,9 @@ class AuthService {
     });
 
     // Generate JWT
-    const token = await Enc.jwt.sign(
-      { userId: user.id, email: user.email },
-      process.env.JWT_SECRET!,
-      { expiresIn: '7d' }
-    );
+    const token = await Enc.jwt.sign({ userId: user.id, email: user.email }, process.env.JWT_SECRET!, {
+      expiresIn: '7d',
+    });
 
     return { user, token };
   }
@@ -779,11 +778,9 @@ class AuthService {
     }
 
     // Generate token
-    const token = await Enc.jwt.sign(
-      { userId: user.id, email: user.email },
-      process.env.JWT_SECRET!,
-      { expiresIn: '7d' }
-    );
+    const token = await Enc.jwt.sign({ userId: user.id, email: user.email }, process.env.JWT_SECRET!, {
+      expiresIn: '7d',
+    });
 
     return { user, token };
   }

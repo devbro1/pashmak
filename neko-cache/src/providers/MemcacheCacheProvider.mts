@@ -1,5 +1,4 @@
-import type { JSONObject, JSONValue } from '@devbro/neko-helper';
-import type { LockHandle } from '@devbro/neko-helper';
+import type { JSONObject, JSONValue, LockHandle } from '@devbro/neko-helper';
 import type Memcached from 'memcached';
 import type { CacheProviderInterface } from '@/CacheProviderInterface.mjs';
 import { loadPackage } from '../helper.mjs';
@@ -31,10 +30,7 @@ export class MemcacheCacheProvider implements CacheProviderInterface {
     if (!MemcacheCacheProvider.memcachedModule) {
       MemcacheCacheProvider.memcachedModule = loadPackage('memcached');
     }
-    this.client = new MemcacheCacheProvider.memcachedModule(
-      config.location || 'localhost:11211',
-      config.options || {}
-    );
+    this.client = new MemcacheCacheProvider.memcachedModule(config.location || 'localhost:11211', config.options || {});
   }
 
   /**
@@ -154,7 +150,7 @@ export class MemcacheCacheProvider implements CacheProviderInterface {
     });
   }
 
-  async getLock(key: string, ttl: number): Promise<LockHandle|undefined> {
+  async getLock(key: string, ttl: number): Promise<LockHandle | undefined> {
     // Memcached does not support locks natively, so we can implement a simple lock mechanism using a special key
     const lockKey = `lock_${key}`;
     const lockValue = 'locked';
@@ -179,4 +175,3 @@ export class MemcacheCacheProvider implements CacheProviderInterface {
     };
   }
 }
-

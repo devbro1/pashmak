@@ -23,7 +23,6 @@
     "test:coverage": "vitest run --coverage",
     "format": "biome check --write .",
     "prepare": "husky",
-    "prettier": "biome format --write .",
     "clean": "rm -rf dist"
   },
   "author": "Farzad Meow Khalafi",

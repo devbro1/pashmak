@@ -1,7 +1,7 @@
 import type { JSONValue, LockHandle } from '@devbro/neko-helper';
 import { createHash } from 'crypto';
-import type { CacheProviderInterface } from './CacheProviderInterface.mjs';
 import { L } from 'vitest/dist/chunks/environment.d.cL3nLXbE.js';
+import type { CacheProviderInterface } from './CacheProviderInterface.mjs';
 
 /**
  * Options for cache operations.
@@ -78,11 +78,7 @@ export class Cache {
    * @param options - Cache options including TTL (default: 3600 seconds)
    * @returns The cached value or the result of the callback
    */
-  async remember<T>(
-    key: JSONValue,
-    callback: () => Promise<T>,
-    options: cacheOptions = {}
-  ): Promise<T> {
+  async remember<T>(key: JSONValue, callback: () => Promise<T>, options: cacheOptions = {}): Promise<T> {
     options.ttl = options.ttl ?? 3600; // default TTL 1 hour
 
     const cached = await this.get<T>(key);
@@ -109,7 +105,7 @@ export class Cache {
     return createHash('md5').update(JSON.stringify(key)).digest('hex');
   }
 
-  getLock(key: string, ttl: number): Promise<LockHandle|undefined> {
+  getLock(key: string, ttl: number): Promise<LockHandle | undefined> {
     return this.provider.getLock(key, ttl);
   }
 }

@@ -4,11 +4,7 @@ import { AmqpTransport } from '../../src/transports/AmqpTransport.mjs';
 
 const RABBITMQ_URI = process.env.RABBITMQ_URI;
 
-async function waitFor(
-  condition: () => boolean | Promise<boolean>,
-  timeout = 10000,
-  interval = 50
-): Promise<void> {
+async function waitFor(condition: () => boolean | Promise<boolean>, timeout = 10000, interval = 50): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeout) {
     if (await condition()) return;
@@ -127,11 +123,7 @@ describe('AmqpTransport', () => {
       // Assert the queue and bind it before dispatching so the message is routable
       await cleanupChannel.assertExchange(`${testPrefix}exchange`, 'direct', { durable: true });
       await cleanupChannel.assertQueue(`${testPrefix}route1`, { durable: true });
-      await cleanupChannel.bindQueue(
-        `${testPrefix}route1`,
-        `${testPrefix}exchange`,
-        `${testPrefix}route1`
-      );
+      await cleanupChannel.bindQueue(`${testPrefix}route1`, `${testPrefix}exchange`, `${testPrefix}route1`);
 
       await transport.dispatch('route1', 'Exchange Message');
 

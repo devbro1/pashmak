@@ -1,14 +1,10 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createClient } from 'redis';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RedisTransport } from '../../src/transports/RedisTransport.mjs';
 
 const REDIS_HOST = process.env.REDIS_HOST ?? 'localhost';
 
-async function waitFor(
-  condition: () => boolean | Promise<boolean>,
-  timeout = 5000,
-  interval = 50
-): Promise<void> {
+async function waitFor(condition: () => boolean | Promise<boolean>, timeout = 5000, interval = 50): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeout) {
     if (await condition()) return;
@@ -213,10 +209,7 @@ describe('RedisTransport', () => {
       await transport.dispatch('channel1', 'message1');
       await transport.dispatch('channel2', 'message2');
 
-      const [l1, l2] = await Promise.all([
-        transport.getQueueLength('channel1'),
-        transport.getQueueLength('channel2'),
-      ]);
+      const [l1, l2] = await Promise.all([transport.getQueueLength('channel1'), transport.getQueueLength('channel2')]);
       expect(l1).toBe(1);
       expect(l2).toBe(1);
     });

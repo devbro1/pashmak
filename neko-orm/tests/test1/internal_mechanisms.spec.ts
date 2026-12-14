@@ -149,9 +149,7 @@ describe('raw queries', () => {
     await e.save();
 
     const insertSql = conn.sqls[0];
-    expect(insertSql.sql).toBe(
-      'insert into events ( id , name , updated_at , created_at ) values ( ? , ? , ? , ? )'
-    );
+    expect(insertSql.sql).toBe('insert into events ( id , name , updated_at , created_at ) values ( ? , ? , ? , ? )');
     expect(insertSql.bindings[0]).toBe(generatedId);
     expect(e.id).toBe(generatedId);
   });

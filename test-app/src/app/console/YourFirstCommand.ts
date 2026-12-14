@@ -1,5 +1,5 @@
-import { cli } from "@devbro/pashmak/facades";
-import { Command, Option } from "clipanion";
+import { cli } from '@devbro/pashmak/facades';
+import { Command, Option } from 'clipanion';
 
 export class YourFirstCommand extends Command {
   static paths = [[`hello`]];
@@ -14,7 +14,7 @@ export class YourFirstCommand extends Command {
   });
 
   async execute() {
-    console.log("Hello world!");
+    console.log('Hello world!');
   }
 }
 

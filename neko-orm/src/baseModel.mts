@@ -205,7 +205,7 @@ export class BaseModel {
    */
   async fillAndMutate(r: object) {
     for (const k in r) {
-      // @ts-ignore
+      // @ts-expect-error
       this[k] = r[k];
 
       if (this[k] === null) {
@@ -509,10 +509,7 @@ export class BaseModel {
    * // Create instance from existing record
    * const existingUser = User.newInstance({ id: 1, name: 'John' }, true);
    */
-  public static newInstance<T extends BaseModel>(
-    initialData: any = {},
-    exists: boolean = false
-  ): T {
+  public static newInstance<T extends BaseModel>(initialData: any = {}, exists: boolean = false): T {
     const rc = new this(initialData);
     rc._exists = exists;
     return rc as T;

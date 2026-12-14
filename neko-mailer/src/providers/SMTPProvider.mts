@@ -1,7 +1,7 @@
-import type * as nodemailer from "nodemailer";
-import { loadPackage, prepareEmails } from "../helper.mjs";
-import type { Mailable } from "../Mailable.mjs";
-import type { MailerProvider } from "../MailerProvider.mjs";
+import type * as nodemailer from 'nodemailer';
+import { loadPackage, prepareEmails } from '../helper.mjs';
+import type { Mailable } from '../Mailable.mjs';
+import type { MailerProvider } from '../MailerProvider.mjs';
 
 /**
  * Configuration options for the SMTPProvider.
@@ -18,7 +18,7 @@ export type SMTPProviderConfig = {
  * Supports standard SMTP server configuration.
  */
 export class SMTPProvider implements MailerProvider {
-  private defaultFrom: string = "";
+  private defaultFrom: string = '';
   private transporter: nodemailer.Transporter;
   private static nodemailerModule: typeof nodemailer;
 
@@ -28,12 +28,10 @@ export class SMTPProvider implements MailerProvider {
    */
   constructor(options: Partial<SMTPProviderConfig> = {}) {
     if (!SMTPProvider.nodemailerModule) {
-      SMTPProvider.nodemailerModule = loadPackage("nodemailer");
+      SMTPProvider.nodemailerModule = loadPackage('nodemailer');
     }
-    this.transporter = SMTPProvider.nodemailerModule.createTransport(
-      options.nodemailer_options,
-    );
-    this.defaultFrom = options.default_from || "";
+    this.transporter = SMTPProvider.nodemailerModule.createTransport(options.nodemailer_options);
+    this.defaultFrom = options.default_from || '';
   }
 
   /**

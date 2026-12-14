@@ -1,4 +1,4 @@
-import { createRequire } from "module";
+import { createRequire } from 'module';
 
 // When bundled to CJS, tsup will handle import.meta.url appropriately
 const req = createRequire(import.meta.url);
@@ -8,7 +8,7 @@ export function loadPackage(name: string) {
     return req(name);
   } catch (error: any) {
     // @ts-expect-error
-    if (Error.isError(error) && error.code === "MODULE_NOT_FOUND") {
+    if (Error.isError(error) && error.code === 'MODULE_NOT_FOUND') {
       error.message = `Package "${name}" is not installed. Please install the proper mailer provider package to use this provider.`;
     }
 
@@ -23,9 +23,9 @@ export function loadPackage(name: string) {
  */
 export function prepareEmails(emails: string | string[] | undefined): string[] {
   let rc: string[] = [];
-  if (typeof emails === "string") {
+  if (typeof emails === 'string') {
     rc = emails
-      .split(",")
+      .split(',')
       .map((email) => email.trim())
       .filter((email) => email.length > 0);
   } else if (Array.isArray(emails)) {

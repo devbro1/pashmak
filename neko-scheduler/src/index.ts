@@ -1,5 +1,5 @@
-import { CronJob, validateCronExpression } from 'cron';
 import type { LockHandle } from '@devbro/neko-helper';
+import { CronJob, validateCronExpression } from 'cron';
 
 export class Schedule {
   private cronJob: CronJob | undefined;
@@ -9,8 +9,7 @@ export class Schedule {
   private runOnStart = false;
   private atomicKey = '';
   private atomicTtl = 30;
-  private atomicLockHandler:
-    ((key: string, ttl: number) => Promise<LockHandle | undefined>) | undefined;
+  private atomicLockHandler: ((key: string, ttl: number) => Promise<LockHandle | undefined>) | undefined;
 
   constructor(private func: () => void) {}
 
@@ -112,9 +111,7 @@ export class Schedule {
     return this;
   }
 
-  setAtomicLockHandler(
-    handler: ((key: string, ttl: number) => Promise<LockHandle | undefined>) | undefined
-  ): this {
+  setAtomicLockHandler(handler: ((key: string, ttl: number) => Promise<LockHandle | undefined>) | undefined): this {
     this.atomicLockHandler = handler;
     return this;
   }
@@ -124,8 +121,7 @@ export class Scheduler {
   private jobs: Schedule[] = [];
   private errorHandler: ((err: any, job: Schedule) => void) | undefined;
   private contextWrapper: ((func: () => void) => () => void) | undefined;
-  private atomicLockHandler:
-    ((key: string, ttl: number) => Promise<LockHandle | undefined>) | undefined;
+  private atomicLockHandler: ((key: string, ttl: number) => Promise<LockHandle | undefined>) | undefined;
 
   call(func: () => void): Schedule {
     if (this.contextWrapper) {

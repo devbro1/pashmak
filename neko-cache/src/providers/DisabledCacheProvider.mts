@@ -1,6 +1,6 @@
 import type { JSONObject, JSONValue } from '@devbro/neko-helper';
+import type { LockHandle } from '../../../neko-helper/dist/cjs';
 import type { CacheProviderInterface } from '../CacheProviderInterface.mjs';
-import { LockHandle } from '../../../neko-helper/dist/cjs';
 
 /**
  * A cache provider that disables caching entirely.
@@ -56,7 +56,7 @@ export class DisabledCacheProvider implements CacheProviderInterface {
     return amount;
   }
 
-  async getLock(key: string, ttl: number): Promise<LockHandle|undefined> {
+  async getLock(key: string, ttl: number): Promise<LockHandle | undefined> {
     // Disabled cache does not support locks, return undefined
     return undefined;
   }
