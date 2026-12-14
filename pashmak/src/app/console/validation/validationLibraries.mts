@@ -69,6 +69,14 @@ const libraries: ValidationLibrary[] = [
     packages: ["typebox"],
   },
   {
+    value: "valibot",
+    name: "Valibot",
+    description: "Modular schema library, https://valibot.dev/",
+    local: true,
+    hasHelper: true,
+    packages: ["valibot"],
+  },
+  {
     value: NO_VALIDATION,
     name: "None",
     description: "Do not add request validation",

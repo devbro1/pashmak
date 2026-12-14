@@ -16,6 +16,7 @@ Pashmak does not implement its own validation library. Instead, it provides vali
 | `zod`     | [Zod](https://zod.dev/)                            | `zod@^4`             |
 | `ajv`     | [Ajv](https://ajv.js.org/) (JSON Schema)           | `ajv`, `ajv-formats` |
 | `typebox` | [TypeBox](https://github.com/sinclairzx81/typebox) | `typebox`            |
+| `valibot` | [Valibot](https://valibot.dev/)                    | `valibot`            |
 | `none`    | no request validation                              | nothing              |
 
 Only the library you select is installed in your project: `@devbro/pashmak` itself does not depend on any validation library.
@@ -260,6 +261,33 @@ export class UserController extends BaseController {
 
 Invalid bodies throw the helper's `ValidationError`, which keeps the errors returned by `Value.Errors()`.
 
+## Using Valibot Validation
+
+[Valibot](https://valibot.dev/) is a modular schema library: only the functions you import end up in your build. The helper uses `v.parseAsync()`, so both sync and async schemas (`v.objectAsync`, `v.checkAsync`, ...) work. Keys not in a `v.object()` schema are removed.
+
+```ts
+import * as v from "valibot";
+import { BaseController, Controller, Post } from "@devbro/pashmak/router";
+import { ValidatedRequest } from "@/helpers/validation";
+
+const createUserSchema = v.object({
+  name: v.pipe(v.string(), v.minLength(2), v.maxLength(100)),
+  email: v.pipe(v.string(), v.email()),
+  age: v.optional(v.pipe(v.number(), v.integer(), v.minValue(18))),
+});
+type CreateUser = v.InferOutput<typeof createUserSchema>;
+
+@Controller("/api/v1/users")
+export class UserController extends BaseController {
+  @Post()
+  async create(@ValidatedRequest(createUserSchema) data: CreateUser) {
+    return await User.create(data);
+  }
+}
+```
+
+Invalid bodies throw Valibot's `ValiError`.
+
 ## Error Handling
 
 When validation fails, the helper throws the library's own error. The error handler in `src/initialize.ts` asks the helper to format it and answers with status 422:
@@ -300,6 +328,7 @@ The `errors` payload depends on the library:
 | Zod     | the `z.treeifyError()` tree: `{ errors: [...], properties: { "<field>": { errors: [...] } } }` |
 | Ajv     | messages by field path: `{ "address.city": ["must be string"] }`; `root` for the body itself   |
 | TypeBox | messages by field path, like Ajv; missing properties are reported as `is required`             |
+| Valibot | the `v.flatten()` result: `{ root?: [...], nested?: { "address.city": [...] } }`               |
 
 ## Validation Best Practices
 
