@@ -2,7 +2,7 @@ name: merge-release
 
 # Merges today's release branch (releases/YYYY-MM-DD or release/YYYY-MM-DD, UTC date) into master:
 #   1. find the release branch named after the current date; fail if it doesn't exist
-#   2. merge latest master into it (so it is tested against current master) and push it
+#   2. check it contains latest master (fail if not) and isn't already merged
 #   3. dispatch run-all-tests on the release branch and wait for it to pass
 #   4. fast-forward master to the tested commit
 
@@ -29,13 +29,11 @@ permissions:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     outputs:
       branch: ${{ steps.find.outputs.branch }}
-      sha: ${{ steps.sync.outputs.sha }}
-      master_sha: ${{ steps.sync.outputs.master_sha }}
-      needs_merge: ${{ steps.sync.outputs.needs_merge }}
+      sha: ${{ steps.check.outputs.sha }}
+      master_sha: ${{ steps.check.outputs.master_sha }}
+      needs_merge: ${{ steps.check.outputs.needs_merge }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,17 +67,14 @@ jobs:
           echo "Release branch: $branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      - name: Merge latest master into release branch
-        id: sync
+      - name: Check release branch
+        id: check
         env:
           BRANCH: ${{ steps.find.outputs.branch }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git fetch origin master "$BRANCH"
-          master_sha=$(git rev-parse origin/master)
-          echo "master_sha=$master_sha" >> "$GITHUB_OUTPUT"
+          echo "master_sha=$(git rev-parse origin/master)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse "origin/$BRANCH")" >> "$GITHUB_OUTPUT"
 
           if git merge-base --is-ancestor "origin/$BRANCH" origin/master; then
             echo "$BRANCH is already merged into master; nothing to do."
@@ -87,18 +82,11 @@ jobs:
             exit 0
           fi
 
-          git checkout -B "$BRANCH" "origin/$BRANCH"
-          if ! git merge --no-edit origin/master; then
-            echo "::error::Merge conflict while merging master into $BRANCH. Resolve it manually."
-            git merge --abort || true
+          if ! git merge-base --is-ancestor origin/master "origin/$BRANCH"; then
+            echo "::error::$BRANCH does not contain latest master. Update it from master first."
             exit 1
           fi
 
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$BRANCH")" ]; then
-            git push origin "HEAD:refs/heads/$BRANCH"
-          fi
-
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "needs_merge=true" >> "$GITHUB_OUTPUT"
 
   tests:
