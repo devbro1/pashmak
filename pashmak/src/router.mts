@@ -32,6 +32,68 @@ export function Param(param_name: string): ParameterDecorator {
   });
 }
 
+/** A part of a request that can be validated. */
+export type RequestPart = "body" | "params" | "query" | "headers" | "cookies";
+
+/**
+ * Parses a `Cookie` request header into an object. Values are URI decoded
+ * when possible; the first value wins when a cookie name repeats.
+ *
+ * @param header - value of the `Cookie` header
+ * @returns cookie values by name
+ */
+export function parseCookies(
+  header: string | undefined,
+): Record<string, string> {
+  const cookies: Record<string, string> = {};
+  for (const pair of (header ?? "").split(";")) {
+    const eq = pair.indexOf("=");
+    if (eq === -1) continue;
+    const name = pair.slice(0, eq).trim();
+    if (!name || name in cookies) continue;
+    let value = pair.slice(eq + 1).trim();
+    if (value.startsWith('"') && value.endsWith('"') && value.length > 1) {
+      value = value.slice(1, -1);
+    }
+    try {
+      cookies[name] = decodeURIComponent(value);
+    } catch {
+      cookies[name] = value;
+    }
+  }
+  return cookies;
+}
+
+/**
+ * Returns one part of a request, as used by the `ValidatedRequest*`
+ * decorators of `src/helpers/validation.ts`.
+ *
+ * - `body`: the parsed body
+ * - `params`: route parameters such as `:id`
+ * - `query`: the parsed query string
+ * - `headers`: request headers; names are lower case
+ * - `cookies`: cookies parsed from the `Cookie` header
+ *
+ * @param request - the current request
+ * @param part - the part to return
+ */
+export function getRequestPart(request: Request, part: RequestPart): unknown {
+  switch (part) {
+    case "body":
+      return request.body;
+    case "params":
+      return { ...request.params };
+    case "query":
+      return { ...request.query };
+    case "headers":
+      return { ...request.headers };
+    case "cookies":
+      return parseCookies(request.headers?.cookie);
+    default:
+      throw new Error(`unknown request part: ${part as string}`);
+  }
+}
+
 export function ApiDocumentation(
   open_api_url: string,
   renderer: "redoc" | "rapidoc" = "redoc",

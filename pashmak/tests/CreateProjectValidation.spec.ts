@@ -176,7 +176,16 @@ describe("create project validation templates", () => {
       expect(exists).toBe(library.hasHelper);
       if (exists) {
         const helper = await fs.readFile(helperPath, "utf-8");
-        expect(helper).toMatch(/export function ValidatedRequest[<(]/);
+        for (const part of [
+          "",
+          "Body",
+          "Params",
+          "Query",
+          "Headers",
+          "Cookies",
+        ]) {
+          expect(helper).toContain(`export const ValidatedRequest${part} =`);
+        }
         expect(helper).toContain("export function formatValidationError(");
         for (const spec of library.packages ?? []) {
           expect(helper).toContain(`from "${packageName(spec)}"`);
@@ -289,12 +298,12 @@ describe("generators use the project validation library", () => {
       });
       expect(
         out.includes(
-          'import { ValidatedRequest } from "@/helpers/validation";',
+          'import { ValidatedRequestBody } from "@/helpers/validation";',
         ),
       ).toBe(library.hasHelper);
       expect(
         out.includes(
-          "@ValidatedRequest(createBookValidation) body: CreateBookType",
+          "@ValidatedRequestBody(createBookValidation) body: CreateBookType",
         ),
       ).toBe(library.hasHelper);
       // ValidatedRequest lives in the project helper, not in the framework router

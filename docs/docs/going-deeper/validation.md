@@ -26,7 +26,7 @@ Only the library you select is installed in your project: `@devbro/pashmak` itse
 
 The selected library gets its own helper, written to `src/helpers/validation.ts`. Every helper exports the same two functions, so the rest of the project does not depend on which library you picked:
 
-- `ValidatedRequest(schema)`: a parameter decorator that validates the request body against `schema` (or a function returning a schema) and injects the validated value.
+- `ValidatedRequestBody(schema)`, `ValidatedRequestParams(schema)`, `ValidatedRequestQuery(schema)`, `ValidatedRequestHeaders(schema)` and `ValidatedRequestCookies(schema)`: parameter decorators that validate one part of the request against `schema` (or a function returning a schema) and inject the validated value. `ValidatedRequest` is the same as `ValidatedRequestBody`.
 - `formatValidationError(err)`: returns the `errors` payload of a 422 response when `err` is a validation error of that library, and `undefined` for any other error.
 
 The error handler in `src/initialize.ts` only calls `formatValidationError()`. With `none`, no helper is written and the error handler has no validation branch.
@@ -39,7 +39,7 @@ The helper is your code: change it as you like, for example to report errors in 
 
 ## Switching or combining libraries
 
-To switch libraries, install the new one and replace `src/helpers/validation.ts` with a helper for it that exports `ValidatedRequest` and `formatValidationError`. The helper templates live in the pashmak package under `src/app/console/validation/templates/<library>/helper.ts.tpl`.
+To switch libraries, install the new one and replace `src/helpers/validation.ts` with a helper for it that exports the `ValidatedRequest*` decorators and `formatValidationError`. The helper templates live in the pashmak package under `src/app/console/validation/templates/<library>/helper.ts.tpl`.
 
 If you decide to use both Yup and Zod, you can do that as well:
 
@@ -89,9 +89,70 @@ export function formatValidationError(err: unknown): unknown {
 Each library is self-contained, so adding one does not touch the code of the others:
 
 1. Add an entry to the registry in `pashmak/src/app/console/validation/validationLibraries.mts` with its key, prompt text and the packages to install.
-2. Add `templates/<key>/helper.ts.tpl`, exporting `ValidatedRequest` and `formatValidationError`.
+2. Add `templates/<key>/helper.ts.tpl`, exporting `ValidatedRequestBody`, `ValidatedRequestParams`, `ValidatedRequestQuery`, `ValidatedRequestHeaders`, `ValidatedRequestCookies`, `ValidatedRequest` (the same as `ValidatedRequestBody`) and `formatValidationError`. Read request parts with `getRequestPart(request, part)` from `@devbro/pashmak/router`.
 3. Add `templates/<key>/schemas.ts.tpl`, exporting `create<Name>Validation`, `update<Name>Validation`, `Create<Name>Type` and `Update<Name>Type`.
-4. Add a valid/invalid schema for it in `pashmak/tests/ValidationHelpers.spec.ts`; the other tests pick the new entry up from the registry.
+4. Add a schema for it to `schemas` and `pageSchemas` in `pashmak/tests/ValidationHelpers.spec.ts`; the other tests pick the new entry up from the registry.
+
+## Validating params, query, headers and cookies
+
+Every helper exports one decorator per part of the request:
+
+| Decorator                 | Validates                                        |
+| ------------------------- | ------------------------------------------------ |
+| `ValidatedRequestBody`    | the parsed body (`ValidatedRequest` is the same) |
+| `ValidatedRequestParams`  | route parameters, such as `:id`                  |
+| `ValidatedRequestQuery`   | the parsed query string                          |
+| `ValidatedRequestHeaders` | request headers; names are lower case            |
+| `ValidatedRequestCookies` | cookies parsed from the `Cookie` header          |
+
+```ts
+import { z } from "zod";
+import { BaseController, Controller, Get } from "@devbro/pashmak/router";
+import {
+  ValidatedRequestHeaders,
+  ValidatedRequestParams,
+  ValidatedRequestQuery,
+} from "@/helpers/validation";
+
+const idParams = z.object({ id: z.coerce.number().int().positive() });
+const listQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  sort: z.enum(["name", "-name"]).optional(),
+});
+const tenantHeaders = z.object({ "x-tenant-id": z.string().uuid() });
+
+@Controller("/api/v1/users")
+export class UserController extends BaseController {
+  @Get()
+  async list(
+    @ValidatedRequestQuery(listQuery) query: z.infer<typeof listQuery>,
+    @ValidatedRequestHeaders(tenantHeaders)
+    headers: z.infer<typeof tenantHeaders>,
+  ) {
+    // query.page is a number
+  }
+
+  @Get({ path: "/:id" })
+  async get(
+    @ValidatedRequestParams(idParams) params: z.infer<typeof idParams>,
+  ) {
+    // params.id is a number
+  }
+}
+```
+
+Params, query, headers and cookies arrive as strings, so a schema that expects numbers or booleans has to convert them:
+
+| Library | Converting strings                                                        |
+| ------- | ------------------------------------------------------------------------- |
+| Yup     | automatic: `yup.number()` casts `"5"`                                     |
+| Zod     | `z.coerce.number()`, `z.coerce.boolean()`, ...                            |
+| Ajv     | automatic: these parts use the `ajvCoerce` instance (`coerceTypes: true`) |
+| TypeBox | automatic: these parts go through `Value.Convert()`                       |
+| Valibot | in the schema: `v.pipe(v.string(), v.toNumber())`                         |
+| Generic | in your validator                                                         |
+
+Headers and cookies always carry keys your schema does not list, such as `host`. They are removed, not rejected. With Yup, unknown keys are rejected only in the body.
 
 ## Using Yup Validation
 
@@ -293,9 +354,9 @@ Invalid bodies throw Valibot's `ValiError`.
 
 Choose `generic` to validate requests your own way, without any library. Nothing is installed; `src/helpers/validation.ts` becomes a template marked with `TODO` comments for you to change:
 
-- `Validator<T>`: a function that receives the request body and returns the validated value, or throws.
+- `Validator<T>`: a function that receives one part of the request and returns the validated value, or throws.
 - `ValidationError`: thrown by validators, with messages by field: `new ValidationError({ email: ["must be an email"] })`.
-- `ValidatedRequest(validator)`: runs the validator on the request body and injects its result.
+- `ValidatedRequestBody(validator)` (or `ValidatedRequest`), `ValidatedRequestParams`, `ValidatedRequestQuery`, `ValidatedRequestHeaders` and `ValidatedRequestCookies`: run the validator on that part of the request and inject its result.
 - `formatValidationError(err)`: returns the `errors` of a `ValidationError` for the 422 response.
 
 ```ts
