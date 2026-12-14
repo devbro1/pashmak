@@ -17,12 +17,6 @@ on:
     - cron: "0 6 1 * *" # 06:00 UTC on the 1st of every month
     - cron: "0 6 * * 1" # 06:00 UTC every Monday
   workflow_dispatch:
-    inputs:
-      branch:
-        description: "Release branch to merge (default: releases/<today>, UTC)"
-        type: string
-        required: false
-        default: ""
 
 # Both crons can fire at the same time (1st of the month on a Monday); queue instead of overlapping.
 concurrency:
@@ -47,26 +41,11 @@ jobs:
     steps:
       - name: Find release branch for current date
         id: find
-        env:
-          INPUT_BRANCH: ${{ inputs.branch }}
         run: |
-          if [ -n "$INPUT_BRANCH" ]; then
-            candidates="$INPUT_BRANCH"
-          else
-            today=$(date -u +%Y-%m-%d)
-            candidates="releases/$today"
-          fi
+          branch="releases/$(date -u +%Y-%m-%d)"
 
-          branch=""
-          for c in $candidates; do
-            if gh api "repos/$GH_REPO/branches/$c" --silent 2>/dev/null; then
-              branch="$c"
-              break
-            fi
-          done
-
-          if [ -z "$branch" ]; then
-            echo "::error::Release branch not found (looked for: $candidates)."
+          if ! gh api "repos/$GH_REPO/branches/$branch" --silent 2>/dev/null; then
+            echo "::error::Release branch $branch not found."
             exit 1
           fi
 
