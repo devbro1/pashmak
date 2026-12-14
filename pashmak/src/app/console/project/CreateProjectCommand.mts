@@ -7,6 +7,11 @@ import { Case } from "change-case-all";
 import { Command, Option } from "clipanion";
 import handlebars from "handlebars";
 import {
+  renderValidationTemplate,
+  resolveValidationLibrary,
+  validationService,
+} from "../validation/validationLibraries.mjs";
+import {
   buildProviderChoices,
   cacheService,
   QUEUE_MIGRATION_FILE,
@@ -34,7 +39,7 @@ export class CreateProjectCommand extends Command {
   packageManager: string = "";
   linter: string = "";
   validation_library = Option.String("--validation-library", {
-    description: "Validation library to use (yup, zod, none)",
+    description: `Validation library to use (${validationService.options.map((o) => o.value).join(", ")})`,
     required: false,
   });
   database_type = Option.String("--database-type", {
@@ -286,45 +291,11 @@ export class CreateProjectCommand extends Command {
   }
 
   async setupGeneralPackages() {
-    // ask what library to use for validation: yup or zod or none
-    this.validation_library =
-      this.validation_library ??
-      (await select({
-        message: "Select a package you want for validation",
-        choices: [
-          {
-            name: "Yup",
-            value: "yup",
-            description: "https://github.com/jquense/yup",
-          },
-          {
-            name: "Zod",
-            value: "zod",
-            description: "https://zod.dev/",
-          },
-          new Separator(),
-          {
-            name: "None",
-            value: "none",
-            disabled: false,
-          },
-        ],
-      }));
-
-    // run commands to install the selected validation library
-    if (this.validation_library === "yup") {
-      await this.addPackage("yup");
-    } else if (this.validation_library === "zod") {
-      // z.treeifyError() used by the generated error handler needs zod 4
-      await this.addPackage("zod@^4");
-    } else if (this.validation_library === "none") {
-    } else {
-      throw new Error(
-        "unexpected validation library: " +
-          this.validation_library +
-          ". Valid options are: yup, zod, none",
-      );
-    }
+    // ask what library to use for validation and install its packages
+    this.validation_library = await this.selectProvider(
+      validationService,
+      this.validation_library,
+    );
 
     this.database_type =
       this.database_type ??
@@ -442,7 +413,7 @@ export class CreateProjectCommand extends Command {
       given ??
       (await select({
         message: `Select a ${service.label} provider`,
-        choices: buildProviderChoices(service),
+        choices: service.choices?.() ?? buildProviderChoices(service),
       }));
 
     const option = resolveProvider(service, value);
@@ -473,8 +444,12 @@ export class CreateProjectCommand extends Command {
     //copy content of ./base_project to the new project directory
     const baseProjectPath = basePath;
 
+    const validation = resolveValidationLibrary(
+      this.validation_library ?? "none",
+    );
     await this.processTplFolder(baseProjectPath, this.projectPath, {
-      validation_library: this.validation_library,
+      validation_library: validation.value,
+      validation_helper: validation.hasHelper,
       executor: this.executor,
       package_manager: this.packageManager,
       linter: this.linter,
@@ -495,6 +470,7 @@ export class CreateProjectCommand extends Command {
         { force: true },
       );
     }
+    await this.writeValidationHelper(validation.value);
     console.log(`Copied base project files to: ${this.projectPath}`);
 
     //modify package.json with foldername
@@ -506,6 +482,24 @@ export class CreateProjectCommand extends Command {
 
     await fs.writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2));
     console.log(`Updated package.json with project name: ${packageJson.name}`);
+  }
+
+  /**
+   * Writes `src/helpers/validation.ts` from the template of the selected
+   * validation library. Libraries without a helper (`none`) write nothing.
+   *
+   * @param validation_library - key of the selected validation library
+   */
+  async writeValidationHelper(validation_library: string) {
+    const helper = await renderValidationTemplate(
+      resolveValidationLibrary(validation_library),
+      "helper.ts",
+    );
+    if (helper === undefined) return;
+
+    const helpersDir = path.join(this.projectPath, "src", "helpers");
+    await fs.mkdir(helpersDir, { recursive: true });
+    await fs.writeFile(path.join(helpersDir, "validation.ts"), helper);
   }
 
   async addPackage(packageName: string, dev: boolean = false) {

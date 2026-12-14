@@ -19,17 +19,26 @@ export type ProviderOption = {
   devPackages?: string[];
 };
 
+/** A choice shown by `@inquirer/prompts` `select`. */
+export type ProviderChoice =
+  Separator | { name: string; value: string; description: string };
+
 /** Definition of a service question asked by `pashmak create project`. */
-export type ServiceDefinition = {
+export type ServiceDefinition<T extends ProviderOption = ProviderOption> = {
   /** Label used in prompts and error messages. */
   label: string;
   /** Available providers; local providers are listed first. */
-  options: ProviderOption[];
+  options: T[];
   /**
    * Legacy values (package names accepted by the old `--*-library` flags)
    * mapped to their provider key.
    */
   aliases: Record<string, string>;
+  /**
+   * Builds the prompt choices. Defaults to {@link buildProviderChoices},
+   * which groups local providers before external ones.
+   */
+  choices?: () => ProviderChoice[];
 };
 
 export const cacheService: ServiceDefinition = {
@@ -201,10 +210,10 @@ export const storageService: ServiceDefinition = {
  * @returns the matching provider option
  * @throws Error when the value is not a known provider or alias
  */
-export function resolveProvider(
-  service: ServiceDefinition,
+export function resolveProvider<T extends ProviderOption>(
+  service: ServiceDefinition<T>,
   value: string,
-): ProviderOption {
+): T {
   const key = service.aliases[value] ?? value;
   const option = service.options.find((o) => o.value === key);
   if (!option) {
@@ -233,7 +242,7 @@ export const QUEUE_MIGRATION_FILE = "2025_05_30_41330_queue_messages.ts";
  */
 export function buildProviderChoices(
   service: ServiceDefinition,
-): (Separator | { name: string; value: string; description: string })[] {
+): ProviderChoice[] {
   const toChoice = (o: ProviderOption) => ({
     name: o.name,
     value: o.value,

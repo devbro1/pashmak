@@ -7,6 +7,10 @@ import path from "path";
 import pluralize from "pluralize";
 import { fileURLToPath } from "url";
 import { cli } from "../../../facades.mjs";
+import {
+  chooseValidationLibrary,
+  renderValidationTemplate,
+} from "../validation/validationLibraries.mjs";
 
 export class GenerateControllerCommand extends Command {
   static paths = [
@@ -15,6 +19,12 @@ export class GenerateControllerCommand extends Command {
   ];
 
   name = Option.String({ required: true });
+
+  validationLibrary = Option.String("--validation-library", {
+    description:
+      "Validation library for the request schemas (yup, zod, none). Detected from package.json when omitted",
+    required: false,
+  });
 
   async execute() {
     const rootDir = process.cwd();
@@ -41,7 +51,19 @@ export class GenerateControllerCommand extends Command {
     const compiledTemplate = handlebars.compile(
       (await fs.readFile(path.join(dirname, "./controller.tpl"))).toString(),
     );
+    const validation = await chooseValidationLibrary(
+      rootDir,
+      this.validationLibrary,
+    );
     const template = await compiledTemplate({
+      hasValidatedRequest: validation.hasHelper,
+      validationSchemas: await renderValidationTemplate(
+        validation,
+        "schemas.ts",
+        {
+          className: Case.pascal(this.name),
+        },
+      ),
       className: Case.pascal(this.name),
       classNameLower: Case.snake(this.name),
       routeName: Case.kebab(pluralize(this.name)),

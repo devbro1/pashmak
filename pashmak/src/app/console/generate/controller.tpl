@@ -1,13 +1,10 @@
-import { db, storage, logger } from "@devbro/pashmak/facades";
-import { ctx } from "@devbro/pashmak/context";
-import { Request, Response, Model, Param, ValidatedRequest, BaseController, Controller, Get, Post, Put, Delete } from "@devbro/pashmak/router";
+import { BaseController, Controller, Delete, Get, Model, Param, Post, Put } from "@devbro/pashmak/router";
+{{#if hasValidatedRequest}}
+import { ValidatedRequest } from "@/helpers/validation";
+{{/if}}
+import { {{className}} } from "@/app/models";
 
-
-const {{classNameLower}}Validation = yup.object({
-  name: yup.string().required().min(2).max(255),
-  active: yup.boolean().required().default(true),
-});
-type {{className}}ValidationType = yup.InferType<typeof {{classNameLower}}Validation>;
+{{{validationSchemas}}}
 
 @Controller("/api/v1/{{routeName}}")
 export class {{className}}Controller extends BaseController {
@@ -17,7 +14,7 @@ export class {{className}}Controller extends BaseController {
   }
 
   @Post()
-  async create(@ValidatedRequest({{classNameLower}}Validation) body: {{className}}ValidationType) {
+  async create({{#if hasValidatedRequest}}@ValidatedRequest(create{{className}}Validation) body: Create{{className}}Type{{/if}}) {
 
   }
 
@@ -29,8 +26,8 @@ export class {{className}}Controller extends BaseController {
 
   @Put({ path: "/:id" })
   async update(
-    @Model({{className}}, 'id') dealer: Dealer,
-    @ValidatedRequest({{classNameLower}}Validation) body: {{className}}ValidationType
+    @Model({{className}}, 'id') {{classNameLower}}: {{className}},{{#if hasValidatedRequest}}
+    @ValidatedRequest(update{{className}}Validation) body: Update{{className}}Type{{/if}}
   ) {
 
   }
