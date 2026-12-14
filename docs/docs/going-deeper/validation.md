@@ -10,11 +10,12 @@ Pashmak does not implement its own validation library. Instead, it provides vali
 
 `pashmak create project` asks which validation library to use, or takes it from `--validation-library`:
 
-| Value  | Library                               | Installs |
-| ------ | ------------------------------------- | -------- |
-| `yup`  | [Yup](https://github.com/jquense/yup) | `yup`    |
-| `zod`  | [Zod](https://zod.dev/)               | `zod@^4` |
-| `none` | no request validation                 | nothing  |
+| Value  | Library                                  | Installs             |
+| ------ | ---------------------------------------- | -------------------- |
+| `yup`  | [Yup](https://github.com/jquense/yup)    | `yup`                |
+| `zod`  | [Zod](https://zod.dev/)                  | `zod@^4`             |
+| `ajv`  | [Ajv](https://ajv.js.org/) (JSON Schema) | `ajv`, `ajv-formats` |
+| `none` | no request validation                    | nothing              |
 
 Only the library you select is installed in your project: `@devbro/pashmak` itself does not depend on any validation library.
 
@@ -196,6 +197,41 @@ async update(@ValidatedRequest(validationFunc) data: any) {
 }
 ```
 
+## Using Ajv Validation
+
+[Ajv](https://ajv.js.org/) validates the body against a [JSON Schema](https://json-schema.org/). The helper exports the shared `ajv` instance, configured to report every error, apply `default` values and remove properties that `additionalProperties: false` does not allow. Formats such as `email` and `date-time` come from `ajv-formats`. The body is validated as a copy, so the original request body is left unchanged.
+
+```ts
+import type { JSONSchemaType } from "ajv";
+import { BaseController, Controller, Post } from "@devbro/pashmak/router";
+import { ValidatedRequest } from "@/helpers/validation";
+
+type CreateUser = { name: string; email: string; age?: number };
+
+const createUserSchema: JSONSchemaType<CreateUser> = {
+  type: "object",
+  properties: {
+    name: { type: "string", minLength: 2, maxLength: 100 },
+    email: { type: "string", format: "email" },
+    age: { type: "integer", minimum: 18, nullable: true },
+  },
+  required: ["name", "email"],
+  additionalProperties: false,
+};
+
+@Controller("/api/v1/users")
+export class UserController extends BaseController {
+  @Post()
+  async create(@ValidatedRequest(createUserSchema) data: CreateUser) {
+    return await User.create(data);
+  }
+}
+```
+
+A function returning the schema works as well. Ajv caches compiled schemas by object, so a schema built by a function is removed from the cache after each request. Prefer a constant schema when it does not change, so it is compiled only once.
+
+Invalid bodies throw the helper's `ValidationError`, which keeps Ajv's `errors` array.
+
 ## Error Handling
 
 When validation fails, the helper throws the library's own error. The error handler in `src/initialize.ts` asks the helper to format it and answers with status 422:
@@ -234,6 +270,7 @@ The `errors` payload depends on the library:
 | ------- | ---------------------------------------------------------------------------------------------- |
 | Yup     | `{ "<path>": { type, message, params } }`; values of fields named like `password` are masked   |
 | Zod     | the `z.treeifyError()` tree: `{ errors: [...], properties: { "<field>": { errors: [...] } } }` |
+| Ajv     | messages by field path: `{ "address.city": ["must be string"] }`; `root` for the body itself   |
 
 ## Validation Best Practices
 

@@ -34,6 +34,12 @@ const schemas: Record<string, () => Promise<unknown>> = {
     const { z } = await import("zod");
     return z.object({ name: z.string().min(2) });
   },
+  ajv: async () => ({
+    type: "object",
+    properties: { name: { type: "string", minLength: 2 } },
+    required: ["name"],
+    additionalProperties: false,
+  }),
 };
 
 type Helper = {
@@ -104,6 +110,54 @@ describe("generated validation helpers", () => {
     test("formatValidationError ignores other errors", async () => {
       const helper = await loadHelper(library);
       expect(helper.formatValidationError(new Error("boom"))).toBeUndefined();
+    });
+  });
+
+  describe("ajv", () => {
+    const schema = {
+      type: "object",
+      properties: {
+        email: { type: "string", format: "email" },
+        role: { type: "string", default: "user" },
+        address: {
+          type: "object",
+          properties: { city: { type: "string" } },
+          required: ["city"],
+        },
+      },
+      required: ["email"],
+      additionalProperties: false,
+    };
+
+    test("applies defaults and removes extra properties on a copy", async () => {
+      const helper = await loadHelper("ajv");
+      const body = { email: "a@b.co", extra: 1 };
+      request.body = body;
+      await expect(helper.ValidatedRequest(schema)()).resolves.toEqual({
+        email: "a@b.co",
+        role: "user",
+      });
+      expect(body).toEqual({ email: "a@b.co", extra: 1 });
+    });
+
+    test("reports every error by field path", async () => {
+      const helper = await loadHelper("ajv");
+      request.body = { email: "nope", address: {} };
+      const err = await helper
+        .ValidatedRequest(schema)()
+        .catch((e: unknown) => e);
+      expect(helper.formatValidationError(err)).toEqual({
+        email: ['must match format "email"'],
+        "address.city": ["must have required property 'city'"],
+      });
+    });
+
+    test("schemas built per request can be reused with the same $id", async () => {
+      const helper = await loadHelper("ajv");
+      request.body = { email: "a@b.co" };
+      const build = () => ({ ...schema, $id: "user" });
+      await helper.ValidatedRequest(build)();
+      await expect(helper.ValidatedRequest(build)()).resolves.toBeDefined();
     });
   });
 });
