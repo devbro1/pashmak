@@ -37,55 +37,39 @@ export class ValidationError extends Error {
 }
 
 /**
- * Builds a decorator that validates a copy of one part of the request with
+ * Validates a copy of one part of the request with
  * Ajv and injects the validated copy (defaults applied, extra properties
  * removed).
- */
-function validated(part: RequestPart) {
-  return (validationRules: ValidationSchema): ParameterDecorator =>
-    createParamDecorator(async () => {
-      const instance = part === "body" ? ajv : ajvCoerce;
-      const built = typeof validationRules === "function";
-      const schema = built ? validationRules() : validationRules;
-      // Ajv changes the data it validates, so validate a copy
-      const data = structuredClone(
-        getRequestPart(ctx().get<Request>("request"), part),
-      );
-      try {
-        // Ajv caches compiled schemas by object
-        const validate = instance.compile(schema);
-        if (!validate(data)) {
-          throw new ValidationError(validate.errors ?? []);
-        }
-        return data;
-      } finally {
-        // a schema built per request is a new object: drop it from the cache
-        if (built) instance.removeSchema(schema);
-      }
-    });
-}
-
-/**
- * Validates the request body and injects the validated value.
  *
  * @param validationRules - the schema, or a function returning it
+ * @param part - the request part to validate: `"body"` (default), `"params"`,
+ *   `"query"`, `"headers"` or `"cookies"`
  */
-export const ValidatedRequestBody = validated("body");
-
-/** Validates the route parameters (e.g. `:id`) and injects the validated value. */
-export const ValidatedRequestParams = validated("params");
-
-/** Validates the parsed query string and injects the validated value. */
-export const ValidatedRequestQuery = validated("query");
-
-/** Validates the request headers (lower case names) and injects the validated value. */
-export const ValidatedRequestHeaders = validated("headers");
-
-/** Validates the cookies of the `Cookie` header and injects the validated value. */
-export const ValidatedRequestCookies = validated("cookies");
-
-/** Same as {@link ValidatedRequestBody}. */
-export const ValidatedRequest = ValidatedRequestBody;
+export function ValidatedRequest(
+  validationRules: ValidationSchema,
+  part: RequestPart = "body",
+): ParameterDecorator {
+  return createParamDecorator(async () => {
+    const instance = part === "body" ? ajv : ajvCoerce;
+    const built = typeof validationRules === "function";
+    const schema = built ? validationRules() : validationRules;
+    // Ajv changes the data it validates, so validate a copy
+    const data = structuredClone(
+      getRequestPart(ctx().get<Request>("request"), part),
+    );
+    try {
+      // Ajv caches compiled schemas by object
+      const validate = instance.compile(schema);
+      if (!validate(data)) {
+        throw new ValidationError(validate.errors ?? []);
+      }
+      return data;
+    } finally {
+      // a schema built per request is a new object: drop it from the cache
+      if (built) instance.removeSchema(schema);
+    }
+  });
+}
 
 /**
  * Builds the `errors` payload of a 422 response from a validation error.

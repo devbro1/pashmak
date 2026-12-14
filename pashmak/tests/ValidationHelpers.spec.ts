@@ -93,14 +93,9 @@ const pageSchemas: Record<string, (helper: any) => Promise<unknown>> = {
   }),
 };
 
-type Decorator = (schema: unknown) => () => Promise<unknown>;
+type Decorator = (schema: unknown, part?: string) => () => Promise<unknown>;
 type Helper = {
   ValidatedRequest: Decorator;
-  ValidatedRequestBody: Decorator;
-  ValidatedRequestParams: Decorator;
-  ValidatedRequestQuery: Decorator;
-  ValidatedRequestHeaders: Decorator;
-  ValidatedRequestCookies: Decorator;
   formatValidationError: (err: unknown) => unknown;
 };
 
@@ -171,23 +166,30 @@ describe("generated validation helpers", () => {
       expect(JSON.stringify(payload)).toContain("name");
     });
 
-    test("ValidatedRequest is ValidatedRequestBody", async () => {
+    test("ValidatedRequest validates the body by default", async () => {
       const helper = await loadHelper(library);
-      expect(helper.ValidatedRequest).toBe(helper.ValidatedRequestBody);
+      Object.assign(request, { body: { page: "9" }, query: { page: "2" } });
+      await expect(
+        helper.ValidatedRequest(await pageSchemas[library](helper), "query")(),
+      ).resolves.toMatchObject({ page: 2 });
+      await expect(
+        helper.ValidatedRequest(await schemas[library](helper))(),
+      ).rejects.toBeDefined();
     });
 
     test.each([
-      ["ValidatedRequestParams", { params: { page: "2", id: "7" } }],
-      ["ValidatedRequestQuery", { query: { page: "2", sort: "name" } }],
-      ["ValidatedRequestHeaders", { headers: { page: "2", host: "x" } }],
-      ["ValidatedRequestCookies", { headers: { cookie: "page=2; sid=abc" } }],
+      ["params", { params: { page: "2", id: "7" } }],
+      ["query", { query: { page: "2", sort: "name" } }],
+      ["headers", { headers: { page: "2", host: "x" } }],
+      ["cookies", { headers: { cookie: "page=2; sid=abc" } }],
     ] as const)(
-      "%s reads its part and converts strings",
-      async (decorator, parts) => {
+      'ValidatedRequest(schema, "%s") reads its part and converts strings',
+      async (part, parts) => {
         const helper = await loadHelper(library);
         Object.assign(request, { body: { page: "9" } }, parts);
-        const result = (await helper[decorator](
+        const result = (await helper.ValidatedRequest(
           await pageSchemas[library](helper),
+          part,
         )()) as { page: unknown };
         expect(result.page).toBe(2);
       },

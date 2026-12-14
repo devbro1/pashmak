@@ -27,41 +27,25 @@ export class ValidationError extends Error {
 }
 
 /**
- * Builds a decorator that runs a validator on one part of the request and
+ * Runs a validator on one part of the request and
  * injects its result.
- */
-function validated(part: RequestPart) {
-  return <T,>(validator: Validator<T>): ParameterDecorator =>
-    createParamDecorator(async () => {
-      const data = getRequestPart(ctx().get<Request>("request"), part);
-
-      // TODO: add anything every request needs before or after validation,
-      // e.g. trimming strings or calling a validation library
-      return await validator(data);
-    });
-}
-
-/**
- * Validates the request body and injects the validated value.
  *
- * @param validator - function that checks the body, see {@link Validator}
+ * @param validator - the validator, see {@link Validator}
+ * @param part - the request part to validate: `"body"` (default), `"params"`,
+ *   `"query"`, `"headers"` or `"cookies"`
  */
-export const ValidatedRequestBody = validated("body");
+export function ValidatedRequest<T>(
+  validator: Validator<T>,
+  part: RequestPart = "body",
+): ParameterDecorator {
+  return createParamDecorator(async () => {
+    const data = getRequestPart(ctx().get<Request>("request"), part);
 
-/** Validates the route parameters (e.g. `:id`) and injects the validated value. */
-export const ValidatedRequestParams = validated("params");
-
-/** Validates the parsed query string and injects the validated value. */
-export const ValidatedRequestQuery = validated("query");
-
-/** Validates the request headers (lower case names) and injects the validated value. */
-export const ValidatedRequestHeaders = validated("headers");
-
-/** Validates the cookies of the `Cookie` header and injects the validated value. */
-export const ValidatedRequestCookies = validated("cookies");
-
-/** Same as {@link ValidatedRequestBody}. */
-export const ValidatedRequest = ValidatedRequestBody;
+    // TODO: add anything every request needs before or after validation,
+    // e.g. trimming strings or calling a validation library
+    return await validator(data);
+  });
+}
 
 /**
  * Builds the `errors` payload of a 422 response from a validation error.

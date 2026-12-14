@@ -15,57 +15,45 @@ export type ValidationSchema = TSchema | (() => TSchema);
 /** Thrown when a request part does not match its TypeBox schema. */
 export class ValidationError extends Error {
   constructor(readonly errors: TLocalizedValidationError[]) {
-    super(errors.map((e) => `${e.instancePath || "/"} ${e.message}`).join(", "));
+    super(
+      errors.map((e) => `${e.instancePath || "/"} ${e.message}`).join(", "),
+    );
     this.name = "ValidationError";
   }
 }
 
 /**
- * Builds a decorator that validates a copy of one part of the request with
+ * Validates a copy of one part of the request with
  * TypeBox and injects it: `default` values are applied and unknown properties
  * removed. Params, query, headers and cookies are also converted from strings
  * to the schema types (`"5"` to `5`).
- */
-function validated(part: RequestPart) {
-  return (validationRules: ValidationSchema): ParameterDecorator =>
-    createParamDecorator(async () => {
-      const schema =
-        typeof validationRules === "function" ? validationRules() : validationRules;
-      const data = getRequestPart(ctx().get<Request>("request"), part);
-
-      let value = Value.Default(schema, Value.Clone(data));
-      if (part !== "body") {
-        value = Value.Convert(schema, value);
-      }
-      value = Value.Clean(schema, value);
-      if (!Value.Check(schema, value)) {
-        throw new ValidationError(Value.Errors(schema, value));
-      }
-      return value;
-    });
-}
-
-/**
- * Validates the request body and injects the validated value.
  *
  * @param validationRules - the schema, or a function returning it
+ * @param part - the request part to validate: `"body"` (default), `"params"`,
+ *   `"query"`, `"headers"` or `"cookies"`
  */
-export const ValidatedRequestBody = validated("body");
+export function ValidatedRequest(
+  validationRules: ValidationSchema,
+  part: RequestPart = "body",
+): ParameterDecorator {
+  return createParamDecorator(async () => {
+    const schema =
+      typeof validationRules === "function"
+        ? validationRules()
+        : validationRules;
+    const data = getRequestPart(ctx().get<Request>("request"), part);
 
-/** Validates the route parameters (e.g. `:id`) and injects the validated value. */
-export const ValidatedRequestParams = validated("params");
-
-/** Validates the parsed query string and injects the validated value. */
-export const ValidatedRequestQuery = validated("query");
-
-/** Validates the request headers (lower case names) and injects the validated value. */
-export const ValidatedRequestHeaders = validated("headers");
-
-/** Validates the cookies of the `Cookie` header and injects the validated value. */
-export const ValidatedRequestCookies = validated("cookies");
-
-/** Same as {@link ValidatedRequestBody}. */
-export const ValidatedRequest = ValidatedRequestBody;
+    let value = Value.Default(schema, Value.Clone(data));
+    if (part !== "body") {
+      value = Value.Convert(schema, value);
+    }
+    value = Value.Clean(schema, value);
+    if (!Value.Check(schema, value)) {
+      throw new ValidationError(Value.Errors(schema, value));
+    }
+    return value;
+  });
+}
 
 /**
  * Builds the `errors` payload of a 422 response from a validation error.
