@@ -41,7 +41,7 @@ The helper is your code: change it as you like, for example to report errors in 
 
 ## Code generators
 
-`pashmak create feature --validations` and `pashmak generate controller` write create/update schemas for the project's library. With `create feature --controller --validations`, the generated controller uses them too: `create()` and `update()` take a body checked by `@ValidatedRequest(create<Name>Validation)` and `@ValidatedRequest(update<Name>Validation)` and pass it to the service (with `none` the controller is left without validation). Pass the library with `--validation-library <name>`; without it, the command asks which one to use. Nothing is guessed from `package.json` or the project files.
+`pashmak create feature --validations` and `pashmak generate controller` write create/update schemas for the project's library. The controllers they generate use them: `generate controller` always, `create feature` when given both `--controller` and `--validations`. In both, `create()` and `update()` take a body checked by `@ValidatedRequest(create<Name>Validation)` and `@ValidatedRequest(update<Name>Validation)` and pass it to the service (with `none` the controller is left without validation). Pass the library with `--validation-library <name>`; without it, the command asks which one to use. Nothing is guessed from `package.json` or the project files.
 
 ## Switching or combining libraries
 
