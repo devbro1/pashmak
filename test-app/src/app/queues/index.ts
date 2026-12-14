@@ -1,4 +1,4 @@
-import { queue } from "@devbro/pashmak/facades";
+import { queue } from '@devbro/pashmak/facades';
 
 export function registerQueueListeners() {
   const rc: any = {};

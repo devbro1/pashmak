@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] lint/prettier
+- [ ] lint/format passes (`yarn format:check`, Biome)
 - [ ] updated docs with new feature/details
 - [ ] added tests that cover changes
 - [ ] Add jsdocs for any added function/class

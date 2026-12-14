@@ -1,5 +1,7 @@
-git diff --cached --name-only --diff-filter=ACMR | xargs npx prettier --write --ignore-unknown
-git add --all
+# Format and lint the staged files with Biome (see biome.json), then re-stage
+# only those files. Fails the commit on lint errors Biome cannot fix.
+npx biome check --write --staged --no-errors-on-unmatched --files-ignore-unknown=true || exit 1
+git update-index --again
 
 ALL_WORKSPACES=$(yarn workspaces info --json | sed '1d; $d' | jq -r '.[].location')
 

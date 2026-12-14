@@ -1,10 +1,10 @@
-import { defineConfig } from "tsup";
+import { defineConfig } from 'tsup';
 
 export default defineConfig([
   {
-    entry: ["src/**/*.ts", "src/**/*.mts"],
-    format: ["esm"],
-    outDir: "dist/esm",
+    entry: ['src/**/*.ts', 'src/**/*.mts'],
+    format: ['esm'],
+    outDir: 'dist/esm',
     dts: true,
     splitting: false,
     sourcemap: true,
@@ -13,9 +13,9 @@ export default defineConfig([
     skipNodeModulesBundle: true,
   },
   {
-    entry: ["src/index.ts"],
-    format: ["cjs"],
-    outDir: "dist/cjs",
+    entry: ['src/index.ts'],
+    format: ['cjs'],
+    outDir: 'dist/cjs',
     dts: true,
     splitting: false,
     sourcemap: true,

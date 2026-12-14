@@ -1,6 +1,6 @@
 {
   "name": "@devbro/neko-http",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Full-featured HTTP server toolkit - request handling, middleware, and responses all in one happy package",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -30,7 +30,6 @@
     "test:coverage": "vitest run --coverage",
     "format": "biome check --write .",
     "prepare": "husky",
-    "prettier": "biome format --write .",
     "clean": "rm -rf dist"
   },
   "author": "Farzad Meow Khalafi",

@@ -98,9 +98,7 @@ describe('MySQL Schema Grammar', () => {
       table.string('phone');
     });
 
-    expect(fakeConnection.getLastSql().sql).toBe(
-      'alter table users add column phone varchar(255) NOT NULL'
-    );
+    expect(fakeConnection.getLastSql().sql).toBe('alter table users add column phone varchar(255) NOT NULL');
   });
 
   test('should create table with uuid column', async () => {
@@ -109,9 +107,7 @@ describe('MySQL Schema Grammar', () => {
     await schema.createTable('users', (table: Blueprint) => {
       table.uuid('external_id');
     });
-    expect(fakeConnection.getLastSql().sql).toBe(
-      'create table users (external_id CHAR(36) NOT NULL)'
-    );
+    expect(fakeConnection.getLastSql().sql).toBe('create table users (external_id CHAR(36) NOT NULL)');
   });
 
   test('should create table with nullable uuid column', async () => {

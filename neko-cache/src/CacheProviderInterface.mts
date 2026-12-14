@@ -1,5 +1,5 @@
 import type { JSONObject, JSONValue } from '@devbro/neko-helper';
-import { LockHandle } from '../../neko-helper/dist/cjs';
+import type { LockHandle } from '../../neko-helper/dist/cjs';
 
 /**
  * Interface that all cache providers must implement.
@@ -43,10 +43,10 @@ export interface CacheProviderInterface {
   increment(key: string, amount?: number): Promise<number>;
 
   /**
-   * 
+   *
    * @param key lock name
    * @param ttl duration to keep
    * @returns undefined if lock was not obtained.
    */
-  getLock(key: string, ttl: number): Promise<LockHandle|undefined>;
+  getLock(key: string, ttl: number): Promise<LockHandle | undefined>;
 }

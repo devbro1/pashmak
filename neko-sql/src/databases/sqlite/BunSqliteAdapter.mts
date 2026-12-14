@@ -31,10 +31,7 @@ export interface SqliteDriverDatabase {
 /**
  * Constructor signature shared by better-sqlite3's `Database` and BunSqliteAdapter.
  */
-export type SqliteDriver = new (
-  filename: string,
-  options?: SqliteDriverOptions
-) => SqliteDriverDatabase;
+export type SqliteDriver = new (filename: string, options?: SqliteDriverOptions) => SqliteDriverDatabase;
 
 /**
  * Returns true when running on the Bun runtime.

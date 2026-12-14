@@ -4,14 +4,7 @@ import { CompiledRoute } from './CompiledRoute.mjs';
 import type { BaseController } from './Controller.mjs';
 import { MiddlewareFactory } from './MiddlewareFactory.mjs';
 import { Route } from './Route.mjs';
-import type {
-  HandlerType,
-  HttpMethod,
-  MiddlewareProvider,
-  Request,
-  Response,
-  RouteCheck,
-} from './types.mjs';
+import type { HandlerType, HttpMethod, MiddlewareProvider, Request, Response, RouteCheck } from './types.mjs';
 
 export class Router {
   private middlewares: MiddlewareProvider[] = [];

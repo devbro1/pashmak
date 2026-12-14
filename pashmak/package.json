@@ -1,6 +1,6 @@
 {
   "name": "@devbro/pashmak",
-  "version": "0.1.69",
+  "version": "0.1.70",
   "description": "A pragmatic, batteries-included framework that gets out of your way and lets you ship - because building apps should be fun again",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -114,7 +114,6 @@
     "test:bun:coverage": "bun run --bun vitest run tests --coverage",
     "format": "biome check --write .",
     "prepare": "husky",
-    "prettier": "biome format --write .",
     "clean": "rm -rf dist",
     "cli": "tsx -r tsconfig-paths/register src/bin/pashmak_cli.ts"
   },

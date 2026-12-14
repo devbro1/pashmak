@@ -108,7 +108,7 @@ export class RedisCacheProvider implements CacheProviderInterface {
     return await this.client.incrBy(key, amount);
   }
 
-  async getLock(key: string, ttl: number): Promise<LockHandle|undefined> {
+  async getLock(key: string, ttl: number): Promise<LockHandle | undefined> {
     await this.ensureConnection();
     const lockKey = `lock:${key}`;
     const lockValue = 'locked';

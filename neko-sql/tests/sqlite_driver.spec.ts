@@ -64,9 +64,7 @@ describe.skipIf(!onBun)('BunSqliteAdapter', () => {
   });
 
   it('throws when fileMustExist is set and the file is missing', () => {
-    expect(
-      () => new BunSqliteAdapter('/tmp/does_not_exist_neko_sql.db', { fileMustExist: true })
-    ).toThrow();
+    expect(() => new BunSqliteAdapter('/tmp/does_not_exist_neko_sql.db', { fileMustExist: true })).toThrow();
   });
 
   it('opens read-only databases', () => {

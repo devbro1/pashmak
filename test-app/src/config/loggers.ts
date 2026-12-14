@@ -1,10 +1,10 @@
-import { ctxSafe } from "@devbro/pashmak/context";
+import { ctxSafe } from '@devbro/pashmak/context';
 
 export default {
   default: {
-    level: "info",
+    level: 'info',
     extrasFunction: (message: any) => {
-      const requestId = ctxSafe()?.get("requestId");
+      const requestId = ctxSafe()?.get('requestId');
       if (requestId) {
         message.requestId = requestId;
       }
@@ -15,9 +15,9 @@ export default {
 
 export const $test = {
   default: {
-    level: "silent",
+    level: 'silent',
     extrasFunction: (message: any) => {
-      const requestId = ctxSafe()?.get("requestId");
+      const requestId = ctxSafe()?.get('requestId');
       if (requestId) {
         message.requestId = requestId;
       }

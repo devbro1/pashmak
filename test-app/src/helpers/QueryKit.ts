@@ -1,20 +1,20 @@
-import { cacheQuery } from "@devbro/pashmak/cache";
-import { logger } from "@devbro/pashmak/facades";
-import { JSONValue, Num } from "@devbro/pashmak/helper";
-import type { Query } from "@devbro/pashmak/sql";
+import { cacheQuery } from '@devbro/pashmak/cache';
+import { logger } from '@devbro/pashmak/facades';
+import { JSONValue, Num } from '@devbro/pashmak/helper';
+import type { Query } from '@devbro/pashmak/sql';
 
-type orderByDirection = "asc" | "desc";
+type orderByDirection = 'asc' | 'desc';
 export class QueryKit {
   private query: Query;
-  private pagination: { min: number; max: number; sort: "" } = {
+  private pagination: { min: number; max: number; sort: '' } = {
     min: 10,
     max: 1000,
-    sort: "",
+    sort: '',
   };
   private parameters: Record<string, any> = {};
   private sorts: Record<string, CustomSort> = {};
   private filters: Record<string, QueryFilter> = {};
-  private defaultSortKey: string = "";
+  private defaultSortKey: string = '';
   private _cache_results: boolean = false;
 
   get cacheResults(): boolean {
@@ -35,25 +35,17 @@ export class QueryKit {
 
   addSort(fields: (string | { key: string; field: string })[]) {
     for (const field of fields) {
-      if (typeof field === "string") {
+      if (typeof field === 'string') {
         this.sorts[field] = {
-          apply: (
-            query: Query,
-            sort_key: string,
-            direction: orderByDirection,
-          ) => {
+          apply: (query: Query, sort_key: string, direction: orderByDirection) => {
             query.orderBy(sort_key, direction);
           },
         };
         continue;
       }
-      if (typeof field === "object" && field.key && field.field) {
+      if (typeof field === 'object' && field.key && field.field) {
         this.sorts[field.key] = {
-          apply: (
-            query: Query,
-            sort_key: string,
-            direction: orderByDirection,
-          ) => {
+          apply: (query: Query, sort_key: string, direction: orderByDirection) => {
             query.orderBy(field.field, direction);
           },
         };
@@ -63,11 +55,7 @@ export class QueryKit {
 
   addCustomSort(
     sort_key: string,
-    callback: (
-      query: Query,
-      sort_key: string,
-      direction: orderByDirection,
-    ) => undefined,
+    callback: (query: Query, sort_key: string, direction: orderByDirection) => undefined
   ) {
     this.sorts[sort_key] = {
       apply: callback,
@@ -99,10 +87,10 @@ export class QueryKit {
 
     // apply sorting
     let sort_key = this.parameters.sort || this.defaultSortKey;
-    let sort_direction: orderByDirection = "asc";
-    if (sort_key && sort_key.charAt(0) === "-") {
+    let sort_direction: orderByDirection = 'asc';
+    if (sort_key && sort_key.charAt(0) === '-') {
       sort_key = sort_key.substring(1);
-      sort_direction = "desc";
+      sort_direction = 'desc';
     }
     if (this.sorts[sort_key]) {
       this.sorts[sort_key].apply(this.query, sort_key, sort_direction);
@@ -154,38 +142,29 @@ interface CustomSort {
 }
 
 export class QueryFilterFactory {
-  static exact(
-    key: string,
-    field: string | undefined = undefined,
-  ): QueryFilter {
+  static exact(key: string, field: string | undefined = undefined): QueryFilter {
     return {
       getKey() {
         return key;
       },
       apply(query: Query, field_name: string, value: any) {
-        query.whereOp(field ?? field_name, "=", value);
+        query.whereOp(field ?? field_name, '=', value);
       },
     };
   }
 
-  static startsWith(
-    key: string,
-    field: string | undefined = undefined,
-  ): QueryFilter {
+  static startsWith(key: string, field: string | undefined = undefined): QueryFilter {
     return {
       getKey() {
         return key;
       },
       apply(query: Query, field_name: string, value: any) {
-        query.whereOp(field ?? field_name, "ILIKE", `${value}%`);
+        query.whereOp(field ?? field_name, 'ILIKE', `${value}%`);
       },
     };
   }
 
-  static custom(
-    field: string,
-    callback: (query: Query, field_name: string, value: any) => Query,
-  ): QueryFilter {
+  static custom(field: string, callback: (query: Query, field_name: string, value: any) => Query): QueryFilter {
     return {
       getKey() {
         return field;

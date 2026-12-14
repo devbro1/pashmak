@@ -1,6 +1,6 @@
 {
   "name": "@devbro/neko-scheduler",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Cron-based task scheduler with full context support - because some things just need to run on time",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -22,7 +22,6 @@
     "test:coverage": "vitest run --coverage",
     "format": "biome check --write .",
     "prepare": "husky",
-    "prettier": "biome format --write .",
     "clean": "rm -rf dist"
   },
   "author": "Farzad Meow Khalafi",

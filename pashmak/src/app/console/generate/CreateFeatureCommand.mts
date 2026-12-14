@@ -1,17 +1,17 @@
-import { checkbox, input } from "@inquirer/prompts";
-import { Case } from "change-case-all";
-import { Command, Option } from "clipanion";
-import * as fs from "fs/promises";
-import handlebars from "handlebars";
-import path from "path";
-import pluralize from "pluralize";
-import { fileURLToPath } from "url";
-import { cli } from "../../../facades.mjs";
+import { checkbox, input } from '@inquirer/prompts';
+import { Case } from 'change-case-all';
+import { Command, Option } from 'clipanion';
+import * as fs from 'fs/promises';
+import handlebars from 'handlebars';
+import path from 'path';
+import pluralize from 'pluralize';
+import { fileURLToPath } from 'url';
+import { cli } from '../../../facades.mjs';
 import {
   chooseValidationLibrary,
   renderValidationTemplate,
   validationLibraryKeys,
-} from "../validation/validationLibraries.mjs";
+} from '../validation/validationLibraries.mjs';
 
 export class CreateFeatureCommand extends Command {
   static paths = [
@@ -29,68 +29,65 @@ export class CreateFeatureCommand extends Command {
     `,
     examples: [
       [`Create a feature with all files`, `create feature --all MyFeature`],
-      [
-        `Create a feature with only a controller and service`,
-        `create feature --controller --service MyFeature`,
-      ],
+      [`Create a feature with only a controller and service`, `create feature --controller --service MyFeature`],
       [`Create a feature interactively`, `create feature`],
     ],
   });
 
   featureName = Option.String({ required: false });
 
-  all = Option.Boolean("--all", {
-    description: "Create all feature files",
+  all = Option.Boolean('--all', {
+    description: 'Create all feature files',
     required: false,
   });
 
-  withController = Option.Boolean("--controller", {
-    description: "Create a controller",
+  withController = Option.Boolean('--controller', {
+    description: 'Create a controller',
     required: false,
   });
 
-  withService = Option.Boolean("--service", {
-    description: "Create a service",
+  withService = Option.Boolean('--service', {
+    description: 'Create a service',
     required: false,
   });
 
-  withRepository = Option.Boolean("--repository", {
-    description: "Create a repository",
+  withRepository = Option.Boolean('--repository', {
+    description: 'Create a repository',
     required: false,
   });
 
-  withModel = Option.Boolean("--model", {
-    description: "Create a model",
+  withModel = Option.Boolean('--model', {
+    description: 'Create a model',
     required: false,
   });
 
-  withQueryScopes = Option.Boolean("--query-scopes", {
-    description: "Create query scopes",
+  withQueryScopes = Option.Boolean('--query-scopes', {
+    description: 'Create query scopes',
     required: false,
   });
 
-  withValidations = Option.Boolean("--validations", {
-    description: "Create controller validations",
+  withValidations = Option.Boolean('--validations', {
+    description: 'Create controller validations',
     required: false,
   });
 
-  validationLibrary = Option.String("--validation-library", {
+  validationLibrary = Option.String('--validation-library', {
     description: `Validation library used by --validations (${validationLibraryKeys()}). Asked when omitted`,
     required: false,
   });
 
-  withQueue = Option.Boolean("--queue", {
-    description: "Create a queue handler",
+  withQueue = Option.Boolean('--queue', {
+    description: 'Create a queue handler',
     required: false,
   });
 
-  withCron = Option.Boolean("--cron", {
-    description: "Create a cron job",
+  withCron = Option.Boolean('--cron', {
+    description: 'Create a cron job',
     required: false,
   });
 
-  withMigration = Option.Boolean("--migration", {
-    description: "Create a database migration file",
+  withMigration = Option.Boolean('--migration', {
+    description: 'Create a database migration file',
     required: false,
   });
 
@@ -98,9 +95,8 @@ export class CreateFeatureCommand extends Command {
     // Resolve feature name interactively if not provided
     if (!this.featureName) {
       this.featureName = await input({
-        message: "Enter feature name (e.g. User, BlogPost):",
-        validate: (v) =>
-          v.trim().length > 0 ? true : "Feature name is required",
+        message: 'Enter feature name (e.g. User, BlogPost):',
+        validate: (v) => (v.trim().length > 0 ? true : 'Feature name is required'),
       });
     }
 
@@ -119,29 +115,29 @@ export class CreateFeatureCommand extends Command {
     // If no flags given, ask interactively
     if (!anyFlagGiven) {
       const choices = await checkbox({
-        message: "Select the parts to create for this feature:",
+        message: 'Select the parts to create for this feature:',
         choices: [
-          { name: "Controller", value: "controller" },
-          { name: "Service", value: "service" },
-          { name: "Repository", value: "repository" },
-          { name: "Model", value: "model" },
-          { name: "Query Scopes", value: "queryScopes" },
-          { name: "Validations", value: "validations" },
-          { name: "Queue", value: "queue" },
-          { name: "Cron", value: "cron" },
-          { name: "Migration", value: "migration" },
+          { name: 'Controller', value: 'controller' },
+          { name: 'Service', value: 'service' },
+          { name: 'Repository', value: 'repository' },
+          { name: 'Model', value: 'model' },
+          { name: 'Query Scopes', value: 'queryScopes' },
+          { name: 'Validations', value: 'validations' },
+          { name: 'Queue', value: 'queue' },
+          { name: 'Cron', value: 'cron' },
+          { name: 'Migration', value: 'migration' },
         ],
       });
 
-      this.withController = choices.includes("controller");
-      this.withService = choices.includes("service");
-      this.withRepository = choices.includes("repository");
-      this.withModel = choices.includes("model");
-      this.withQueryScopes = choices.includes("queryScopes");
-      this.withValidations = choices.includes("validations");
-      this.withQueue = choices.includes("queue");
-      this.withCron = choices.includes("cron");
-      this.withMigration = choices.includes("migration");
+      this.withController = choices.includes('controller');
+      this.withService = choices.includes('service');
+      this.withRepository = choices.includes('repository');
+      this.withModel = choices.includes('model');
+      this.withQueryScopes = choices.includes('queryScopes');
+      this.withValidations = choices.includes('validations');
+      this.withQueue = choices.includes('queue');
+      this.withCron = choices.includes('cron');
+      this.withMigration = choices.includes('migration');
     } else if (this.all) {
       this.withController = true;
       this.withService = true;
@@ -159,25 +155,15 @@ export class CreateFeatureCommand extends Command {
     const classNameLower = Case.camel(this.featureName);
     const routeName = Case.kebab(pluralize(this.featureName));
     const tableName = Case.snake(pluralize(this.featureName));
-    const featureDir = path.join(
-      rootDir,
-      "src",
-      "app",
-      "features",
-      classNameLower,
-    );
+    const featureDir = path.join(rootDir, 'src', 'app', 'features', classNameLower);
 
     // resolved before writing anything, so an unknown library fails early
-    const validationLibrary = this.withValidations
-      ? await chooseValidationLibrary(this.validationLibrary)
-      : undefined;
+    const validationLibrary = this.withValidations ? await chooseValidationLibrary(this.validationLibrary) : undefined;
 
     await fs.mkdir(featureDir, { recursive: true });
-    this.context.stdout.write(
-      `Creating feature "${className}" in ${featureDir}\n`,
-    );
+    this.context.stdout.write(`Creating feature "${className}" in ${featureDir}\n`);
 
-    let dirname = typeof __dirname === "string" ? __dirname : undefined;
+    let dirname = typeof __dirname === 'string' ? __dirname : undefined;
     if (!dirname) {
       dirname = path.dirname(fileURLToPath(import.meta.url));
     }
@@ -200,13 +186,10 @@ export class CreateFeatureCommand extends Command {
       withMigration: this.withMigration,
     };
 
-    handlebars.registerHelper("eq", (a: unknown, b: unknown) => a === b);
+    handlebars.registerHelper('eq', (a: unknown, b: unknown) => a === b);
 
     const renderTpl = async (tplName: string, destFile: string) => {
-      const tplPath = path.join(
-        dirname as string,
-        `./create_new_feature/${tplName}`,
-      );
+      const tplPath = path.join(dirname as string, `./create_new_feature/${tplName}`);
       const raw = (await fs.readFile(tplPath)).toString();
       const compiled = handlebars.compile(raw);
       await fs.writeFile(path.join(featureDir, destFile), compiled(tplData));
@@ -214,48 +197,37 @@ export class CreateFeatureCommand extends Command {
     };
 
     // Always create index.ts
-    await renderTpl("feature-index.tpl", "index.ts");
+    await renderTpl('feature-index.tpl', 'index.ts');
 
     if (this.withController) {
-      await renderTpl("feature-controller.tpl", `${className}Controller.ts`);
+      await renderTpl('feature-controller.tpl', `${className}Controller.ts`);
     }
     if (this.withService) {
-      await renderTpl("feature-service.tpl", `${className}Service.ts`);
+      await renderTpl('feature-service.tpl', `${className}Service.ts`);
     }
     if (this.withRepository) {
-      await renderTpl("feature-repository.tpl", `${className}Repository.ts`);
+      await renderTpl('feature-repository.tpl', `${className}Repository.ts`);
     }
     if (this.withModel) {
-      await renderTpl("feature-model.tpl", `${className}Model.ts`);
+      await renderTpl('feature-model.tpl', `${className}Model.ts`);
     }
     if (this.withQueryScopes) {
-      await renderTpl("feature-query-scopes.tpl", `${className}QueryScopes.ts`);
+      await renderTpl('feature-query-scopes.tpl', `${className}QueryScopes.ts`);
     }
     if (validationLibrary) {
       const destFile = `${className}Validations.ts`;
-      const content = await renderValidationTemplate(
-        validationLibrary,
-        "schemas.ts",
-        { className },
-      );
-      await fs.writeFile(path.join(featureDir, destFile), content ?? "");
-      this.context.stdout.write(
-        `  Created ${destFile} (${validationLibrary.value})\n`,
-      );
+      const content = await renderValidationTemplate(validationLibrary, 'schemas.ts', { className });
+      await fs.writeFile(path.join(featureDir, destFile), content ?? '');
+      this.context.stdout.write(`  Created ${destFile} (${validationLibrary.value})\n`);
     }
     if (this.withQueue) {
-      await renderTpl("feature-queue.tpl", `${className}Queue.ts`);
+      await renderTpl('feature-queue.tpl', `${className}Queue.ts`);
     }
     if (this.withCron) {
-      await renderTpl("feature-cron.tpl", `${className}Cron.ts`);
+      await renderTpl('feature-cron.tpl', `${className}Cron.ts`);
     }
     if (this.withMigration) {
-      await this.addMigrationFile(
-        rootDir,
-        className,
-        tableName,
-        dirname as string,
-      );
+      await this.addMigrationFile(rootDir, className, tableName, dirname as string);
     }
 
     // Post-creation: update routes.ts if controller was created
@@ -278,22 +250,15 @@ export class CreateFeatureCommand extends Command {
       await this.addCronToSchedules(rootDir, className, classNameLower);
     }
 
-    this.context.stdout.write(
-      `\nFeature "${className}" created successfully!\n`,
-    );
+    this.context.stdout.write(`\nFeature "${className}" created successfully!\n`);
   }
 
-  async addControllerToRoutes(
-    rootDir: string,
-    className: string,
-    classNameLower: string,
-  ) {
-    const routesPath = path.join(rootDir, "src", "routes.ts");
+  async addControllerToRoutes(rootDir: string, className: string, classNameLower: string) {
+    const routesPath = path.join(rootDir, 'src', 'routes.ts');
     try {
-      let content = await fs.readFile(routesPath, "utf-8");
+      let content = await fs.readFile(routesPath, 'utf-8');
       const importLine =
-        `import { ${className}Controller } from "@/app/features/${classNameLower}/${className}Controller"` +
-        `;`;
+        `import { ${className}Controller } from "@/app/features/${classNameLower}/${className}Controller"` + `;`;
       const addControllerLine = `router.addController(${className}Controller);`;
 
       if (content.includes(importLine)) {
@@ -301,25 +266,19 @@ export class CreateFeatureCommand extends Command {
       }
 
       // Add import at the top (after existing imports)
-      const lastImportIndex = content.lastIndexOf("import ");
-      const endOfLastImport = content.indexOf("\n", lastImportIndex);
-      content =
-        content.slice(0, endOfLastImport + 1) +
-        importLine +
-        "\n" +
-        content.slice(endOfLastImport + 1);
+      const lastImportIndex = content.lastIndexOf('import ');
+      const endOfLastImport = content.indexOf('\n', lastImportIndex);
+      content = content.slice(0, endOfLastImport + 1) + importLine + '\n' + content.slice(endOfLastImport + 1);
 
       // Append addController call at the end of file
-      content = content.trimEnd() + "\n" + addControllerLine + "\n";
+      content = content.trimEnd() + '\n' + addControllerLine + '\n';
 
       await fs.writeFile(routesPath, content);
-      this.context.stdout.write(
-        `  Updated src/routes.ts with ${className}Controller\n`,
-      );
+      this.context.stdout.write(`  Updated src/routes.ts with ${className}Controller\n`);
     } catch (e: any) {
-      if (e.code === "ENOENT") {
+      if (e.code === 'ENOENT') {
         this.context.stdout.write(
-          `  Warning: src/routes.ts not found. Please manually add ${className}Controller to your routes.\n`,
+          `  Warning: src/routes.ts not found. Please manually add ${className}Controller to your routes.\n`
         );
       } else {
         throw e;
@@ -327,35 +286,21 @@ export class CreateFeatureCommand extends Command {
     }
   }
 
-  async addModelToIndex(
-    rootDir: string,
-    className: string,
-    classNameLower: string,
-  ) {
-    const modelIndexPath = path.join(
-      rootDir,
-      "src",
-      "app",
-      "models",
-      "index.ts",
-    );
-    const exportLine =
-      `export * from "@/app/features/${classNameLower}/${className}Model"` +
-      `;`;
+  async addModelToIndex(rootDir: string, className: string, classNameLower: string) {
+    const modelIndexPath = path.join(rootDir, 'src', 'app', 'models', 'index.ts');
+    const exportLine = `export * from "@/app/features/${classNameLower}/${className}Model"` + `;`;
     try {
-      let content = await fs.readFile(modelIndexPath, "utf-8");
+      let content = await fs.readFile(modelIndexPath, 'utf-8');
       if (content.includes(exportLine)) {
         return;
       }
-      content = content.trimEnd() + "\n" + exportLine + "\n";
+      content = content.trimEnd() + '\n' + exportLine + '\n';
       await fs.writeFile(modelIndexPath, content);
-      this.context.stdout.write(
-        `  Updated src/app/models/index.ts with ${className}Model\n`,
-      );
+      this.context.stdout.write(`  Updated src/app/models/index.ts with ${className}Model\n`);
     } catch (e: any) {
-      if (e.code === "ENOENT") {
+      if (e.code === 'ENOENT') {
         this.context.stdout.write(
-          `  Warning: src/app/models/index.ts not found. Please manually export ${className}Model.\n`,
+          `  Warning: src/app/models/index.ts not found. Please manually export ${className}Model.\n`
         );
       } else {
         throw e;
@@ -363,46 +308,28 @@ export class CreateFeatureCommand extends Command {
     }
   }
 
-  async addQueueToListeners(
-    rootDir: string,
-    className: string,
-    classNameLower: string,
-  ) {
-    const queuesIndexPath = path.join(
-      rootDir,
-      "src",
-      "app",
-      "queues",
-      "index.ts",
-    );
-    const importLine =
-      `import { ${className}Queue } from "@/app/features/${classNameLower}/${className}Queue"` +
-      `;`;
+  async addQueueToListeners(rootDir: string, className: string, classNameLower: string) {
+    const queuesIndexPath = path.join(rootDir, 'src', 'app', 'queues', 'index.ts');
+    const importLine = `import { ${className}Queue } from "@/app/features/${classNameLower}/${className}Queue"` + `;`;
     const listenerLine = `  rc.${classNameLower} = ${className}Queue.listen();`;
     try {
-      let content = await fs.readFile(queuesIndexPath, "utf-8");
+      let content = await fs.readFile(queuesIndexPath, 'utf-8');
       if (content.includes(importLine)) {
         return;
       }
       // Add import at the top
-      content = importLine + "\n" + content;
+      content = importLine + '\n' + content;
       // Insert listener call inside registerQueueListeners before the return statement
-      const returnIndex = content.indexOf("  return rc;");
+      const returnIndex = content.indexOf('  return rc;');
       if (returnIndex !== -1) {
-        content =
-          content.slice(0, returnIndex) +
-          listenerLine +
-          "\n" +
-          content.slice(returnIndex);
+        content = content.slice(0, returnIndex) + listenerLine + '\n' + content.slice(returnIndex);
       }
       await fs.writeFile(queuesIndexPath, content);
-      this.context.stdout.write(
-        `  Updated src/app/queues/index.ts with ${className}Queue\n`,
-      );
+      this.context.stdout.write(`  Updated src/app/queues/index.ts with ${className}Queue\n`);
     } catch (e: any) {
-      if (e.code === "ENOENT") {
+      if (e.code === 'ENOENT') {
         this.context.stdout.write(
-          `  Warning: src/app/queues/index.ts not found. Please manually register ${className}Queue.\n`,
+          `  Warning: src/app/queues/index.ts not found. Please manually register ${className}Queue.\n`
         );
       } else {
         throw e;
@@ -410,65 +337,42 @@ export class CreateFeatureCommand extends Command {
     }
   }
 
-  async addCronToSchedules(
-    rootDir: string,
-    className: string,
-    classNameLower: string,
-  ) {
-    const schedulesPath = path.join(rootDir, "src", "schedules.ts");
+  async addCronToSchedules(rootDir: string, className: string, classNameLower: string) {
+    const schedulesPath = path.join(rootDir, 'src', 'schedules.ts');
     const importLine = `import "./app/features/${classNameLower}/${className}Cron";`;
     try {
-      let content = await fs.readFile(schedulesPath, "utf-8");
+      let content = await fs.readFile(schedulesPath, 'utf-8');
       if (content.includes(importLine)) {
         return;
       }
-      content = content.trimEnd() + "\n" + importLine + "\n";
+      content = content.trimEnd() + '\n' + importLine + '\n';
       await fs.writeFile(schedulesPath, content);
-      this.context.stdout.write(
-        `  Updated src/schedules.ts with ${className}Cron\n`,
-      );
+      this.context.stdout.write(`  Updated src/schedules.ts with ${className}Cron\n`);
     } catch (e: any) {
-      if (e.code === "ENOENT") {
-        this.context.stdout.write(
-          `  Warning: src/schedules.ts not found. Please manually import ${className}Cron.\n`,
-        );
+      if (e.code === 'ENOENT') {
+        this.context.stdout.write(`  Warning: src/schedules.ts not found. Please manually import ${className}Cron.\n`);
       } else {
         throw e;
       }
     }
   }
 
-  async addMigrationFile(
-    rootDir: string,
-    className: string,
-    tableName: string,
-    dirname: string,
-  ) {
+  async addMigrationFile(rootDir: string, className: string, tableName: string, dirname: string) {
     const date = new Date();
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const secondsOfDay = String(
-      date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds(),
-    ).padStart(5, "0");
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const secondsOfDay = String(date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds()).padStart(5, '0');
 
     const filename = `${year}_${month}_${day}_${secondsOfDay}_create_${tableName}.ts`;
-    const migrationsDir = path.join(rootDir, "src", "database", "migrations");
+    const migrationsDir = path.join(rootDir, 'src', 'database', 'migrations');
     await fs.mkdir(migrationsDir, { recursive: true });
 
-    const tplPath = path.join(
-      dirname,
-      "./create_new_feature/feature-migration.tpl",
-    );
+    const tplPath = path.join(dirname, './create_new_feature/feature-migration.tpl');
     const raw = (await fs.readFile(tplPath)).toString();
     const compiled = handlebars.compile(raw);
-    await fs.writeFile(
-      path.join(migrationsDir, filename),
-      compiled({ className, tableName }),
-    );
-    this.context.stdout.write(
-      `  Created src/database/migrations/${filename}\n`,
-    );
+    await fs.writeFile(path.join(migrationsDir, filename), compiled({ className, tableName }));
+    this.context.stdout.write(`  Created src/database/migrations/${filename}\n`);
   }
 
   async catch(error: unknown) {

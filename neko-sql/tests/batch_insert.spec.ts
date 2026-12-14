@@ -25,9 +25,7 @@ describe('Batch Insert Support', () => {
       { name: 'Bob', email: 'bob@example.com' },
     ]);
 
-    expect(sql.sql).toBe(
-      'insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) , ( ? , ? )'
-    );
+    expect(sql.sql).toBe('insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) , ( ? , ? )');
     expect(sql.bindings).toStrictEqual([
       'John',
       'john@example.com',
@@ -81,9 +79,7 @@ describe('Batch Insert Support', () => {
       { name: 'Bob', email: 'bob@example.com' },
     ]);
 
-    expect(sql.sql).toBe(
-      'insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) , ( ? , ? )'
-    );
+    expect(sql.sql).toBe('insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) , ( ? , ? )');
     expect(sql.bindings).toStrictEqual([
       'John',
       'john@example.com',
@@ -107,9 +103,7 @@ describe('Batch Insert Support', () => {
     const query = new Query(null, grammar);
     query.table('users');
 
-    expect(() => grammar.compileInsert(query, {})).toThrow(
-      'Cannot insert object with no properties'
-    );
+    expect(() => grammar.compileInsert(query, {})).toThrow('Cannot insert object with no properties');
   });
 
   test('should handle single-element array', () => {
@@ -154,9 +148,7 @@ describe('Batch Insert Support', () => {
       { name: 'Jane', email: 'jane@example.com' },
     ]);
 
-    expect(sql.sql).toBe(
-      'insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) RETURNING id'
-    );
+    expect(sql.sql).toBe('insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) RETURNING id');
     expect(sql.bindings).toStrictEqual(['John', 'john@example.com', 'Jane', 'jane@example.com']);
   });
 
@@ -169,9 +161,7 @@ describe('Batch Insert Support', () => {
       { name: 'Jane', email: 'jane@example.com' },
     ]);
 
-    expect(sql.sql).toBe(
-      'insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) RETURNING id'
-    );
+    expect(sql.sql).toBe('insert into users ( name , email ) values ( ? , ? ) , ( ? , ? ) RETURNING id');
     expect(sql.bindings).toStrictEqual(['John', 'john@example.com', 'Jane', 'jane@example.com']);
   });
 });

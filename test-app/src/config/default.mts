@@ -1,14 +1,14 @@
-import { type DotPaths, loadConfigData } from "@devbro/pashmak/config";
-import { getEnv } from "@devbro/pashmak/helper";
-import os from "os";
-import path, { dirname } from "path";
-import { fileURLToPath } from "url";
-import * as caches_config from "./caches";
-import * as databases_config from "./databases";
-import * as loggers_config from "./loggers";
-import * as mailers_config from "./mailers";
-import * as queues_config from "./queues";
-import * as storages_config from "./storages";
+import { type DotPaths, loadConfigData } from '@devbro/pashmak/config';
+import { getEnv } from '@devbro/pashmak/helper';
+import os from 'os';
+import path, { dirname } from 'path';
+import { fileURLToPath } from 'url';
+import * as caches_config from './caches';
+import * as databases_config from './databases';
+import * as loggers_config from './loggers';
+import * as mailers_config from './mailers';
+import * as queues_config from './queues';
+import * as storages_config from './storages';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -20,47 +20,36 @@ const project_configs = {
   loggers: loadConfigData(loggers_config),
   queues: loadConfigData(queues_config),
   caches: loadConfigData(caches_config),
-  base_url: getEnv("BASE_URL", "http://localhost:" + getEnv("PORT", "3000")),
-  port: getEnv("PORT", 3000),
-  file_upload_path: path.join(os.tmpdir(), ""),
+  base_url: getEnv('BASE_URL', 'http://localhost:' + getEnv('PORT', '3000')),
+  port: getEnv('PORT', 3000),
+  file_upload_path: path.join(os.tmpdir(), ''),
   migration: {
-    path: path.join(__dirname, "..", "database/migrations"),
+    path: path.join(__dirname, '..', 'database/migrations'),
   },
   jwt: {
     options: {
-      algorithm: "RS256",
+      algorithm: 'RS256',
       expiresIn: 8 * 3600,
     },
     refresh_options: {
-      algorithm: "RS256",
+      algorithm: 'RS256',
       expiresIn: 3 * 24 * 3600,
     },
-    secret:
-      "-----BEGIN PRIVATE KEY-----\n" +
-      process.env.jwt_secret_private +
-      "\n-----END PRIVATE KEY-----\n",
-    public:
-      "-----BEGIN PUBLIC KEY-----\n" +
-      process.env.jwt_secret_public +
-      "\n-----END PUBLIC KEY-----\n",
+    secret: '-----BEGIN PRIVATE KEY-----\n' + process.env.jwt_secret_private + '\n-----END PRIVATE KEY-----\n',
+    public: '-----BEGIN PUBLIC KEY-----\n' + process.env.jwt_secret_public + '\n-----END PUBLIC KEY-----\n',
     public_retired:
-      "-----BEGIN PUBLIC KEY-----\n" +
-      process.env.jwt_secret_public_retired +
-      "\n-----END PUBLIC KEY-----\n",
+      '-----BEGIN PUBLIC KEY-----\n' + process.env.jwt_secret_public_retired + '\n-----END PUBLIC KEY-----\n',
   },
-  public_path: path.join(__dirname, "../..", "public"),
-  debug_mode: getEnv("APP_DEBUG", false),
+  public_path: path.join(__dirname, '../..', 'public'),
+  debug_mode: getEnv('APP_DEBUG', false),
 };
 
 export const $test = {
   // Test environment overrides
 };
 
-declare module "@devbro/neko-config" {
-  interface ConfigKeys extends Record<
-    DotPaths<typeof project_configs>,
-    string
-  > {}
+declare module '@devbro/neko-config' {
+  interface ConfigKeys extends Record<DotPaths<typeof project_configs>, string> {}
 }
 
 export default project_configs;

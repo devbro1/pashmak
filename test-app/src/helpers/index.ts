@@ -1,33 +1,31 @@
-import { config } from "@devbro/pashmak/config";
-import { ctx } from "@devbro/pashmak/context";
-import { logger } from "@devbro/pashmak/facades";
-import { HttpBadRequestError, HttpForbiddenError } from "@devbro/pashmak/http";
-import type { BaseModel, RelationshipManagerMtoM } from "@devbro/pashmak/orm";
-import jwt from "jsonwebtoken";
+import { config } from '@devbro/pashmak/config';
+import { ctx } from '@devbro/pashmak/context';
+import { logger } from '@devbro/pashmak/facades';
+import { HttpBadRequestError, HttpForbiddenError } from '@devbro/pashmak/http';
+import type { BaseModel, RelationshipManagerMtoM } from '@devbro/pashmak/orm';
+import jwt from 'jsonwebtoken';
 
 export function createJwtToken(data: any, token_params: jwt.SignOptions = {}) {
-  const secret = config.get("jwt.secret") as string;
-  const token_params2 = config.get("jwt.options") as jwt.SignOptions;
+  const secret = config.get('jwt.secret') as string;
+  const token_params2 = config.get('jwt.options') as jwt.SignOptions;
   const token = jwt.sign(data, secret, { ...token_params2, ...token_params });
 
   if (!token) {
-    throw new Error("Unable to sign token !!");
+    throw new Error('Unable to sign token !!');
   }
   return token;
 }
 
 export async function decodeJwtToken(token: string) {
-  if (await jwt.verify(token, config.get("jwt.public"))) {
+  if (await jwt.verify(token, config.get('jwt.public'))) {
     return await jwt.decode(token);
   }
 
-  if (await jwt.verify(token, config.get("jwt.public_retired"))) {
+  if (await jwt.verify(token, config.get('jwt.public_retired'))) {
     return await jwt.decode(token);
   }
 
-  throw new HttpBadRequestError(
-    "bad token. invalid, expired, or signed with wrong key.",
-  );
+  throw new HttpBadRequestError('bad token. invalid, expired, or signed with wrong key.');
 }
 
 /**
@@ -40,25 +38,17 @@ export async function decodeJwtToken(token: string) {
 export function diffLists<T extends BaseModel>(
   currentRelations: T[],
   newRelations: T[],
-  compare_method: (item: T, list: T[]) => boolean = (item: T, list: T[]) =>
-    !list.some((c: T) => c.id === item.id),
+  compare_method: (item: T, list: T[]) => boolean = (item: T, list: T[]) => !list.some((c: T) => c.id === item.id)
 ): { toAdd: T[]; toRemove: T[] } {
-  const toAdd = newRelations.filter((r: T) =>
-    compare_method(r, currentRelations),
-  );
-  const toRemove = currentRelations.filter((r: T) =>
-    compare_method(r, newRelations),
-  );
+  const toAdd = newRelations.filter((r: T) => compare_method(r, currentRelations));
+  const toRemove = currentRelations.filter((r: T) => compare_method(r, newRelations));
   return { toAdd, toRemove };
 }
 
-export async function syncManyToMany<
-  T1 extends BaseModel,
-  T2 extends BaseModel,
->(
+export async function syncManyToMany<T1 extends BaseModel, T2 extends BaseModel>(
   rel_manager: RelationshipManagerMtoM<T1, T2>,
   currentRelations: T2[],
-  newRelations: T2[],
+  newRelations: T2[]
 ) {
   const { toAdd, toRemove } = diffLists(currentRelations, newRelations);
 
@@ -72,27 +62,19 @@ export function getAuthenticatedUser(): {
   canOrFail: (permissions: string) => boolean;
   getScope: (permission: string) => any;
 } {
-  return ctx().get("auth_user");
+  return ctx().get('auth_user');
 }
 
 export type VarOrArray<T> = T | T[];
 
-export function requirePermissions(
-  required_permissions: VarOrArray<string>,
-): MethodDecorator {
-  return (
-    _target: any,
-    _propertyKey: string | symbol,
-    descriptor: PropertyDescriptor,
-  ) => {
+export function requirePermissions(required_permissions: VarOrArray<string>): MethodDecorator {
+  return (_target: any, _propertyKey: string | symbol, descriptor: PropertyDescriptor) => {
     const originalMethod = descriptor.value!;
 
     descriptor.value = async function (...args: any[]) {
       const auth_user = getAuthenticatedUser();
 
-      const permissionsArray = Array.isArray(required_permissions)
-        ? required_permissions
-        : [required_permissions];
+      const permissionsArray = Array.isArray(required_permissions) ? required_permissions : [required_permissions];
 
       let user_can_any = false;
       for (const permission of permissionsArray) {
@@ -102,7 +84,7 @@ export function requirePermissions(
         }
       }
       if (!user_can_any) {
-        logger().warn("Permission denied", {
+        logger().warn('Permission denied', {
           user_id: auth_user.id,
           required_permissions: permissionsArray,
         });

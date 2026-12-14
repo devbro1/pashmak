@@ -1,11 +1,11 @@
-import os from "os";
-import path from "path";
+import os from 'os';
+import path from 'path';
 
 export default {
   default: {
-    provider: "local",
+    provider: 'local',
     config: {
-      basePath: path.join(os.tmpdir(), "/app-storage/"),
+      basePath: path.join(os.tmpdir(), '/app-storage/'),
     },
   },
 };
