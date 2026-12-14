@@ -1,10 +1,16 @@
 name: merge-release
 
-# Merges today's release branch (releases/YYYY-MM-DD or release/YYYY-MM-DD, UTC date) into master:
+# Merges today's release branch (releases/YYYY-MM-DD or release/YYYY-MM-DD, UTC date) into master
+# through its pull request:
 #   1. find the release branch named after the current date; fail if it doesn't exist
-#   2. check it contains latest master (fail if not) and isn't already merged
-#   3. dispatch run-all-tests on the release branch and wait for it to pass
-#   4. fast-forward master to the tested commit
+#   2. make sure the branch contains latest master
+#   3. find its open PR into master; fail if there is none
+#   4. make sure all checks on the PR passed
+#   5. merge the PR with `gh pr merge`
+#
+# Token: merges made with the default GITHUB_TOKEN do not trigger other workflows (e.g. publish_to_npm
+# on push to master). To have them run, add a RELEASE_MERGE_TOKEN secret (PAT with contents and
+# pull-requests write access); it is used when present.
 
 on:
   schedule:
@@ -27,18 +33,18 @@ permissions:
   contents: read
 
 jobs:
-  prepare:
+  merge-release:
     runs-on: ubuntu-latest
-    outputs:
-      branch: ${{ steps.find.outputs.branch }}
-      sha: ${{ steps.check.outputs.sha }}
-      master_sha: ${{ steps.check.outputs.master_sha }}
-      needs_merge: ${{ steps.check.outputs.needs_merge }}
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_MERGE_TOKEN || github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
       - name: Find release branch for current date
         id: find
         env:
@@ -53,7 +59,7 @@ jobs:
 
           branch=""
           for c in $candidates; do
-            if git ls-remote --exit-code --heads origin "refs/heads/$c" >/dev/null; then
+            if gh api "repos/$GH_REPO/branches/$c" --silent 2>/dev/null; then
               branch="$c"
               break
             fi
@@ -67,93 +73,67 @@ jobs:
           echo "Release branch: $branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      - name: Check release branch
-        id: check
+      - name: Check branch is up to date with master
+        id: compare
         env:
           BRANCH: ${{ steps.find.outputs.branch }}
         run: |
-          git fetch origin master "$BRANCH"
-          echo "master_sha=$(git rev-parse origin/master)" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse "origin/$BRANCH")" >> "$GITHUB_OUTPUT"
+          read -r ahead behind < <(gh api "repos/$GH_REPO/compare/master...$BRANCH" --jq '"\(.ahead_by) \(.behind_by)"')
 
-          if git merge-base --is-ancestor "origin/$BRANCH" origin/master; then
+          if [ "$ahead" = "0" ]; then
             echo "$BRANCH is already merged into master; nothing to do."
-            echo "needs_merge=false" >> "$GITHUB_OUTPUT"
+            echo "done=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-
-          if ! git merge-base --is-ancestor origin/master "origin/$BRANCH"; then
-            echo "::error::$BRANCH does not contain latest master. Update it from master first."
+          if [ "$behind" != "0" ]; then
+            echo "::error::$BRANCH is $behind commit(s) behind master. Update it from master first."
             exit 1
           fi
+          echo "done=false" >> "$GITHUB_OUTPUT"
 
-          echo "needs_merge=true" >> "$GITHUB_OUTPUT"
-
-  tests:
-    needs: prepare
-    if: needs.prepare.outputs.needs_merge == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      contents: read
-    steps:
-      # Dispatch run-all-tests on the release branch (so it checks out that branch) and wait for it.
-      - name: Run all tests on release branch
+      - name: Find pull request
+        id: pr
+        if: steps.compare.outputs.done != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          BRANCH: ${{ needs.prepare.outputs.branch }}
-          SHA: ${{ needs.prepare.outputs.sha }}
+          BRANCH: ${{ steps.find.outputs.branch }}
         run: |
-          started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run run-all-tests.yml --ref "$BRANCH"
-
-          run_id=""
-          for _ in $(seq 1 30); do
-            sleep 10
-            run_id=$(gh run list --workflow run-all-tests.yml --branch "$BRANCH" --event workflow_dispatch \
-              --json databaseId,headSha,createdAt \
-              --jq "map(select(.headSha == \"$SHA\" and .createdAt >= \"$started_at\")) | .[0].databaseId // empty")
-            [ -n "$run_id" ] && break
-          done
-
-          if [ -z "$run_id" ]; then
-            echo "::error::Could not find the dispatched run-all-tests run for $BRANCH ($SHA)."
+          pr=$(gh pr list --head "$BRANCH" --base master --state open --json number,headRefOid --jq '.[0] // empty')
+          if [ -z "$pr" ]; then
+            echo "::error::No open pull request from $BRANCH into master."
             exit 1
           fi
 
-          echo "Waiting for run-all-tests: https://github.com/$GH_REPO/actions/runs/$run_id"
-          gh run watch "$run_id" --exit-status --interval 30
+          number=$(jq -r .number <<<"$pr")
+          sha=$(jq -r .headRefOid <<<"$pr")
+          echo "Pull request: #$number (head $sha)"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-  merge:
-    needs: [prepare, tests]
-    if: needs.prepare.outputs.needs_merge == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: master
-          fetch-depth: 0
-
-      - name: Fast-forward master to tested release commit
+      - name: Check pull request checks passed
+        if: steps.compare.outputs.done != 'true'
         env:
-          BRANCH: ${{ needs.prepare.outputs.branch }}
-          SHA: ${{ needs.prepare.outputs.sha }}
-          MASTER_SHA: ${{ needs.prepare.outputs.master_sha }}
+          PR: ${{ steps.pr.outputs.number }}
         run: |
-          git fetch origin master "$BRANCH"
+          # exit codes: 0 = all passed, 1 = failed (or no checks), 8 = still pending
+          set +e
+          gh pr checks "$PR"
+          rc=$?
+          set -e
 
-          if [ "$(git rev-parse origin/master)" != "$MASTER_SHA" ]; then
-            echo "::error::master moved while tests were running; the tested commit no longer contains latest master. Will retry on the next run."
+          if [ "$rc" = "8" ]; then
+            echo "::error::Checks on PR #$PR are still running."
+            exit 1
+          elif [ "$rc" != "0" ]; then
+            echo "::error::Checks on PR #$PR did not all pass."
             exit 1
           fi
-          if [ "$(git rev-parse "origin/$BRANCH")" != "$SHA" ]; then
-            echo "::error::$BRANCH changed while tests were running; the new commits are untested. Will retry on the next run."
-            exit 1
-          fi
 
-          git merge --ff-only "$SHA"
-          git push origin HEAD:refs/heads/master
-          echo "Merged $BRANCH ($SHA) into master."
+      - name: Merge pull request
+        if: steps.compare.outputs.done != 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          # --match-head-commit: refuse if the branch changed after the checks were verified
+          gh pr merge "$PR" --merge --match-head-commit "$SHA"
+          echo "Merged PR #$PR into master."
