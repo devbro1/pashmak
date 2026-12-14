@@ -34,6 +34,10 @@ const schemas: Record<string, () => Promise<unknown>> = {
     const { z } = await import("zod");
     return z.object({ name: z.string().min(2) });
   },
+  typebox: async () => {
+    const { Type } = await import("typebox");
+    return Type.Object({ name: Type.String({ minLength: 2 }) });
+  },
   ajv: async () => ({
     type: "object",
     properties: { name: { type: "string", minLength: 2 } },
@@ -158,6 +162,43 @@ describe("generated validation helpers", () => {
       const build = () => ({ ...schema, $id: "user" });
       await helper.ValidatedRequest(build)();
       await expect(helper.ValidatedRequest(build)()).resolves.toBeDefined();
+    });
+  });
+
+  describe("typebox", () => {
+    const schema = async () => {
+      const { Type } = await import("typebox");
+      return Type.Object({
+        email: Type.String({ format: "email" }),
+        role: Type.Optional(Type.String({ default: "user" })),
+        address: Type.Optional(
+          Type.Object({ city: Type.String(), zip: Type.String() }),
+        ),
+      });
+    };
+
+    test("applies defaults and removes unknown properties on a copy", async () => {
+      const helper = await loadHelper("typebox");
+      const body = { email: "a@b.co", extra: 1 };
+      request.body = body;
+      await expect(helper.ValidatedRequest(await schema())()).resolves.toEqual({
+        email: "a@b.co",
+        role: "user",
+      });
+      expect(body).toEqual({ email: "a@b.co", extra: 1 });
+    });
+
+    test("reports every error by field path", async () => {
+      const helper = await loadHelper("typebox");
+      request.body = { email: "nope", address: {} };
+      const err = await helper
+        .ValidatedRequest(await schema())()
+        .catch((e: unknown) => e);
+      expect(helper.formatValidationError(err)).toEqual({
+        email: ['must match format "email"'],
+        "address.city": ["is required"],
+        "address.zip": ["is required"],
+      });
     });
   });
 });
