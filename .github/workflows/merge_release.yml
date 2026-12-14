@@ -1,0 +1,142 @@
+name: merge-release
+
+# Merges the latest release branch (release/YYYY-MM-DD or releases/YYYY-MM-DD) into master:
+#   1. find the release branch with the most recent date in its name
+#   2. merge latest master into it (so it is tested against current master) and push it
+#   3. run the full test suite on that exact commit
+#   4. fast-forward master to the tested commit
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # 06:00 UTC on the 1st of every month
+    - cron: "0 6 * * 1" # 06:00 UTC every Monday
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Release branch to merge (default: latest release/YYYY-MM-DD or releases/YYYY-MM-DD)"
+        type: string
+        required: false
+        default: ""
+
+# Both crons can fire at the same time (1st of the month on a Monday); queue instead of overlapping.
+concurrency:
+  group: merge-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      branch: ${{ steps.find.outputs.branch }}
+      sha: ${{ steps.sync.outputs.sha }}
+      master_sha: ${{ steps.sync.outputs.master_sha }}
+      needs_merge: ${{ steps.sync.outputs.needs_merge }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Find latest release branch
+        id: find
+        env:
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          if [ -n "$INPUT_BRANCH" ]; then
+            branch="$INPUT_BRANCH"
+          else
+            # sort by the date part of the name, newest last
+            branch=$(git ls-remote --heads origin \
+              | awk '{print $2}' \
+              | sed 's#^refs/heads/##' \
+              | grep -E '^releases?/[0-9]{4}-[0-9]{2}-[0-9]{2}$' \
+              | awk -F/ '{print $2" "$0}' \
+              | sort \
+              | tail -n1 \
+              | cut -d' ' -f2 || true)
+          fi
+
+          if [ -z "$branch" ]; then
+            echo "No release branch found; nothing to do."
+          else
+            echo "Latest release branch: $branch"
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Merge latest master into release branch
+        id: sync
+        if: steps.find.outputs.branch != ''
+        env:
+          BRANCH: ${{ steps.find.outputs.branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin master "$BRANCH"
+          master_sha=$(git rev-parse origin/master)
+          echo "master_sha=$master_sha" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor "origin/$BRANCH" origin/master; then
+            echo "$BRANCH is already merged into master; nothing to do."
+            echo "needs_merge=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+          if ! git merge --no-edit origin/master; then
+            echo "::error::Merge conflict while merging master into $BRANCH. Resolve it manually."
+            git merge --abort || true
+            exit 1
+          fi
+
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$BRANCH")" ]; then
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "needs_merge=true" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: prepare
+    if: needs.prepare.outputs.needs_merge == 'true'
+    uses: ./.github/workflows/run-all-tests.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+    secrets: inherit
+
+  merge:
+    needs: [prepare, tests]
+    if: needs.prepare.outputs.needs_merge == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Fast-forward master to tested release commit
+        env:
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          MASTER_SHA: ${{ needs.prepare.outputs.master_sha }}
+        run: |
+          git fetch origin master "$BRANCH"
+
+          if [ "$(git rev-parse origin/master)" != "$MASTER_SHA" ]; then
+            echo "::error::master moved while tests were running; the tested commit no longer contains latest master. Will retry on the next run."
+            exit 1
+          fi
+          if [ "$(git rev-parse "origin/$BRANCH")" != "$SHA" ]; then
+            echo "::error::$BRANCH changed while tests were running; the new commits are untested. Will retry on the next run."
+            exit 1
+          fi
+
+          git merge --ff-only "$SHA"
+          git push origin HEAD:refs/heads/master
+          echo "Merged $BRANCH ($SHA) into master."
