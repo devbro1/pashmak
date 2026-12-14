@@ -58,7 +58,7 @@ import {
   type RequestPart,
 } from "@devbro/pashmak/router";
 import * as yup from "yup";
-import { z, ZodError } from "zod";
+import * as z from "zod";
 
 export function ValidatedRequest(
   validationRules:
@@ -87,7 +87,7 @@ export function ValidatedRequest(
 }
 
 export function formatValidationError(err: unknown): unknown {
-  if (err instanceof ZodError) {
+  if (err instanceof z.ZodError) {
     return z.treeifyError(err);
   }
   if (err instanceof yup.ValidationError) {
@@ -119,7 +119,7 @@ The second argument of `ValidatedRequest` picks the part of the request to valid
 | `"cookies"`        | cookies parsed from the `Cookie` header |
 
 ```ts
-import { z } from "zod";
+import * as z from "zod";
 import { BaseController, Controller, Get } from "@devbro/pashmak/router";
 import { ValidatedRequest } from "@/helpers/validation";
 
@@ -227,7 +227,7 @@ async update(@ValidatedRequest(validationFunc) data: any) {
 Zod is a TypeScript-first schema validation library with static type inference.
 
 ```ts
-import { z } from "zod";
+import * as z from "zod";
 import { BaseController, Controller, Post } from "@devbro/pashmak/router";
 import { ValidatedRequest } from "@/helpers/validation";
 
