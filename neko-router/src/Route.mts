@@ -9,6 +9,22 @@ import type {
   RouteCheck,
 } from './types.mjs';
 
+/**
+ * Thrown by {@link Route.match} when a route parameter is not valid
+ * percent-encoding (e.g. `/users/%E0%A4%A`). Servers should answer it with
+ * 400 Bad Request.
+ */
+export class RouteParamDecodeError extends Error {
+  readonly statusCode = 400;
+  constructor(
+    public paramName: string,
+    public rawValue: string
+  ) {
+    super(`Route parameter "${paramName}" is not valid percent-encoding`);
+    this.name = 'RouteParamDecodeError';
+  }
+}
+
 export class Route {
   private middlewares: MiddlewareProvider[] = [];
   private checks: RouteCheck[] = [];
@@ -103,9 +119,12 @@ export class Route {
   }
 
   /**
-   * returns details of the match, otherwise it returns false
+   * returns details of the match, otherwise it returns false.
+   * Matching runs on the encoded path (so `%2F` stays inside one parameter);
+   * each matched parameter is then URL-decoded.
    * @param request the request to match
-   * @returns object cotaining details of match including matched params
+   * @returns object cotaining details of match including matched (decoded) params
+   * @throws RouteParamDecodeError when a parameter is not valid percent-encoding
    */
   match(request: Request) {
     if (this.methods.indexOf(request.method as HttpMethod) === -1) {
@@ -119,9 +138,18 @@ export class Route {
       return false;
     }
 
+    const params: Record<string, string> = {};
+    for (const [name, value] of Object.entries(r.groups || {})) {
+      try {
+        params[name] = decodeURIComponent(value);
+      } catch {
+        throw new RouteParamDecodeError(name, value);
+      }
+    }
+
     return {
       url,
-      params: r.groups || {},
+      params,
     };
   }
 

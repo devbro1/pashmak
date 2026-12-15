@@ -128,6 +128,8 @@ router.addRoute(['GET'], '/api/search/:category', async (req: Request, res: Resp
 });
 ```
 
+Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (`statusCode` 400); The error reaches the server's error handler: the default handlers of `@devbro/neko-http` and `@devbro/pashmak` answer it with 400 Bad Request (`INVALID_ROUTE_PARAMETER`). A custom error handler set with `setErrorHandler()` receives the `RouteParamDecodeError` itself.
+
 ## Middleware
 
 ### Function Middleware
