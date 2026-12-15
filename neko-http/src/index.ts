@@ -57,6 +57,9 @@ export class HttpServer {
   }
 
   private async errorHandler(err: Error, req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (err instanceof RouteParamDecodeError) {
+      err = new HttpBadRequestError(err.message, 'INVALID_ROUTE_PARAMETER');
+    }
     if (err instanceof HttpError) {
       res.writeHead(err.statusCode, { 'Content-Type': 'application/json' });
       res.end(
@@ -176,15 +179,7 @@ export class HttpServer {
           ctx().set('response', res);
           ctx().set('requestId', this.generateRequestId(req, res));
 
-          let compiledRoute: CompiledRoute | undefined;
-          try {
-            compiledRoute = this.router?.getCompiledRoute(req as Request, res);
-          } catch (err) {
-            if (err instanceof RouteParamDecodeError) {
-              throw new HttpBadRequestError(err.message, 'INVALID_ROUTE_PARAMETER');
-            }
-            throw err;
-          }
+          let compiledRoute = this.router?.getCompiledRoute(req as Request, res);
 
           if (req.method === 'OPTIONS' && compiledRoute === undefined) {
             compiledRoute = await this.handleOptionsRequest(req as Request, res);
