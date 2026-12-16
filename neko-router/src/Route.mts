@@ -11,11 +11,9 @@ import type {
 
 /**
  * Thrown by {@link Route.match} when a route parameter is not valid
- * percent-encoding (e.g. `/users/%E0%A4%A`). Servers should answer it with
- * 400 Bad Request.
+ * percent-encoding (e.g. `/users/%E0%A4%A`). Default server error handlers answer it with 500.
  */
 export class RouteParamDecodeError extends Error {
-  readonly statusCode = 400;
   constructor(
     public paramName: string,
     public rawValue: string
