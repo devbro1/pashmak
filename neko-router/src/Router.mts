@@ -3,7 +3,7 @@ import urlJoin from 'url-join';
 import { CompiledRoute } from './CompiledRoute.mjs';
 import type { BaseController } from './Controller.mjs';
 import { MiddlewareFactory } from './MiddlewareFactory.mjs';
-import { Route } from './Route.mjs';
+import { getRequestPath, Route } from './Route.mjs';
 import type { HandlerType, HttpMethod, MiddlewareProvider, Request, Response, RouteCheck } from './types.mjs';
 
 export class Router {
@@ -58,8 +58,9 @@ export class Router {
   }
 
   resolve(request: Request): Route | undefined {
+    const pathname = getRequestPath(request.url);
     for (const route of this.routes) {
-      if (route.test(request)) {
+      if (route.hasMethod(request.method) && route.testPath(pathname)) {
         return route;
       }
     }
@@ -68,9 +69,9 @@ export class Router {
 
   resolveMultiple(request: Request): Route[] {
     const rc: Route[] = [];
-    const url = new URL(request.url || '/', 'http://localhost');
+    const pathname = getRequestPath(request.url);
     for (const route of this.routes) {
-      if (route.testPath(url.pathname)) {
+      if (route.testPath(pathname)) {
         rc.push(route);
       }
     }
@@ -84,12 +85,13 @@ export class Router {
       }
     }
 
+    const pathname = getRequestPath(request.url);
     for (const route of this.routes) {
-      if (!route.test(request)) {
+      if (!route.hasMethod(request.method)) {
         continue;
       }
-      const match = route.match(request);
-      if (!match) {
+      const params = route.matchPath(pathname);
+      if (!params) {
         continue;
       }
 
@@ -104,7 +106,7 @@ export class Router {
         continue;
       }
 
-      request.params = match.params;
+      request.params = params;
       return new CompiledRoute(route, request, response, this.middlewares);
     }
 

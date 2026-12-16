@@ -128,7 +128,7 @@ router.addRoute(['GET'], '/api/search/:category', async (req: Request, res: Resp
 });
 ```
 
-Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (`statusCode` 400); The error reaches the server's error handler: the default handlers of `@devbro/neko-http` and `@devbro/pashmak` answer it with 400 Bad Request (`INVALID_ROUTE_PARAMETER`). A custom error handler set with `setErrorHandler()` receives the `RouteParamDecodeError` itself.
+Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (with `paramName` and `rawValue`). It reaches the server's error handler like any other error, so the default handlers answer 500. A custom error handler set with `setErrorHandler()` can map it to 400.
 
 ## Middleware
 
@@ -666,6 +666,22 @@ route.addMiddleware([middleware1, middleware2]);
 route.addMiddleware(singleMiddleware);
 ```
 
+##### `hasMethod(method: string): boolean`
+
+Returns `true` if the route accepts the HTTP method.
+
+##### `matchPath(pathname: string): Record<string, string> | false`
+
+Matches a pathname (no query string) against the route without checking the method. Runs the route regex once and returns the URL-decoded params, or `false` when the path does not match. Throws `RouteParamDecodeError` on invalid percent-encoding.
+
+```ts
+route.matchPath('/api/users/42'); // { id: '42' }
+```
+
+### `getRequestPath(url?: string): string`
+
+Returns the pathname of a request URL (`/users/1?x=y` → `/users/1`). Plain paths are cut at `?`/`#` without building a `URL`; anything else (absolute URLs, `//` prefixes, dot segments, spaces, non-ASCII, ...) falls back to `new URL()`, so the result always equals `new URL(url, 'http://localhost').pathname`.
+
 ### Types
 
 ```ts
@@ -697,6 +713,8 @@ type Middleware = (req: Request, res: Response, next: Function) => Promise<any>;
 3. **Caching** - Cache route resolution results when possible
 4. **Async Operations** - Use async/await efficiently
 5. **Memory Management** - Clean up middleware state appropriately
+
+The router parses each request URL once (`getRequestPath`), skips routes whose method does not match before running any regex, runs each route regex at most once per request, and only calls `decodeURIComponent` on params that contain `%`. Run `yarn bench` in `neko-router` to measure.
 
 ## Contributing
 
