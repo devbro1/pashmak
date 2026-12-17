@@ -73,7 +73,7 @@ httpServer().setErrorHandler(async (err: Error, req: any, res: any) => {
     }
 {{/if}}
 
-    logger().error({ msg: "Error: " + err.message, err });
+    logger().error({ msg: "Error: " + err.message, err, method: req.method, url: req.url });
     res.writeHead(500, { "Content-Type": "" });
     res.end(JSON.stringify({ error: "Internal Server Error" }));
   });

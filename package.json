@@ -38,7 +38,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@biomejs/biome": "^2.4.9"
+    "@biomejs/biome": "2.6.10"
   },
   "resolutions": {
     "**/serialize-javascript": "^7.1.5",

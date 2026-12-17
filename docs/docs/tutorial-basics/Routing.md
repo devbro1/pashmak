@@ -49,12 +49,14 @@ Pashmak requires valid url structure for routing. Url can be made of following p
 
 Valid name for parameter and wildcard parts are made of alphanumeric characters, and underscore(_). (regex: `[a-zA-Z0-9_]+`). The value of these parts can be accessed in controller via `req.params`.
 
-Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (`statusCode` 400); The error reaches the server's error handler: the default handlers of `@devbro/neko-http` and `@devbro/pashmak` answer it with 400 Bad Request (`INVALID_ROUTE_PARAMETER`). A custom error handler set with `setErrorHandler()` receives the `RouteParamDecodeError` itself.
+Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (with `paramName` and `rawValue`). It reaches the server's error handler like any other error, so the default handlers answer 500. A custom error handler set with `setErrorHandler()` can map it to 400.
 
 
 ## URL Resolution
 
 For every incoming request, router will try to find the best matching route. If multiple routes match the url, the first registered route will be selected.
+
+Before matching, the request path is normalized by `UrlPathParser`: `\` is converted to `/`, absolute-form urls (`http://host/a`) are reduced to their path, and `.` / `..` segments (also `%2e` forms) are resolved without going above `/` (`/a/../../etc` matches `/etc`). Nothing else is changed; e.g. `//a` and `/a//b` are matched as written.
 
 ## Controller Types
 

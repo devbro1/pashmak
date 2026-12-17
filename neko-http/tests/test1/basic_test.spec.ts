@@ -87,7 +87,7 @@ describe('general http server', () => {
     expect(r.body).toEqual({ hasRawBody: true, inSync: true });
   });
 
-  test('route parameters are URL-decoded; invalid encoding is 400', async () => {
+  test('route parameters are URL-decoded; invalid encoding is 500', async () => {
     const router = new Router();
     router.addRoute(['GET'], '/users/:name', (req: Request) => {
       return req.params.name;
@@ -105,7 +105,6 @@ describe('general http server', () => {
     expect(r.text).toBe('a/b');
 
     r = await s.get('/users/%E0%A4%A');
-    expect(r.status).toBe(400);
-    expect(r.body.code).toBe('INVALID_ROUTE_PARAMETER');
+    expect(r.status).toBe(500);
   });
 });

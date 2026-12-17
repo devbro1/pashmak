@@ -29,7 +29,6 @@ describe('route parameters', () => {
     try {
       route.match(req('/users/%E0%A4%A'));
     } catch (e: any) {
-      expect(e.statusCode).toBe(400);
       expect(e.paramName).toBe('name');
     }
   });

@@ -3,14 +3,7 @@ import { createSecureServer as createHttp2SecureServer, createServer as createHt
 import { createServer as createServerSecured } from 'node:https';
 import { Readable } from 'node:stream';
 import { context_provider, ctx } from '@devbro/neko-context';
-import {
-  CompiledRoute,
-  type HttpMethod,
-  type Request,
-  Route,
-  RouteParamDecodeError,
-  type Router,
-} from '@devbro/neko-router';
+import { CompiledRoute, type HttpMethod, type Request, Route, type Router } from '@devbro/neko-router';
 import formidable from 'formidable';
 // @ts-expect-error
 import { firstValues } from 'formidable/src/helpers/firstValues.js';
@@ -18,7 +11,6 @@ import qs from 'qs';
 import {
   BunConfigurationError,
   BunNotAvailableError,
-  HttpBadRequestError,
   HttpError,
   HttpNotFoundError,
   HttpUnsupportedMediaTypeError,
@@ -57,9 +49,6 @@ export class HttpServer {
   }
 
   private async errorHandler(err: Error, req: IncomingMessage, res: ServerResponse): Promise<void> {
-    if (err instanceof RouteParamDecodeError) {
-      err = new HttpBadRequestError(err.message, 'INVALID_ROUTE_PARAMETER');
-    }
     if (err instanceof HttpError) {
       res.writeHead(err.statusCode, { 'Content-Type': 'application/json' });
       res.end(
