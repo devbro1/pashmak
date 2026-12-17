@@ -3,8 +3,9 @@ import urlJoin from 'url-join';
 import { CompiledRoute } from './CompiledRoute.mjs';
 import type { BaseController } from './Controller.mjs';
 import { MiddlewareFactory } from './MiddlewareFactory.mjs';
-import { getRequestPath, Route } from './Route.mjs';
+import { Route } from './Route.mjs';
 import type { HandlerType, HttpMethod, MiddlewareProvider, Request, Response, RouteCheck } from './types.mjs';
+import { UrlPathParser } from './UrlPathParser.mjs';
 
 export class Router {
   private middlewares: MiddlewareProvider[] = [];
@@ -58,7 +59,7 @@ export class Router {
   }
 
   resolve(request: Request): Route | undefined {
-    const pathname = getRequestPath(request.url);
+    const pathname = new UrlPathParser(request.url).pathname();
     for (const route of this.routes) {
       if (route.hasMethod(request.method) && route.testPath(pathname)) {
         return route;
@@ -69,7 +70,7 @@ export class Router {
 
   resolveMultiple(request: Request): Route[] {
     const rc: Route[] = [];
-    const pathname = getRequestPath(request.url);
+    const pathname = new UrlPathParser(request.url).pathname();
     for (const route of this.routes) {
       if (route.testPath(pathname)) {
         rc.push(route);
@@ -85,7 +86,7 @@ export class Router {
       }
     }
 
-    const pathname = getRequestPath(request.url);
+    const pathname = new UrlPathParser(request.url).pathname();
     for (const route of this.routes) {
       if (!route.hasMethod(request.method)) {
         continue;

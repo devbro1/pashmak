@@ -56,6 +56,8 @@ Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/
 
 For every incoming request, router will try to find the best matching route. If multiple routes match the url, the first registered route will be selected.
 
+Before matching, the request path is normalized by `UrlPathParser`: `\` is converted to `/`, absolute-form urls (`http://host/a`) are reduced to their path, and `.` / `..` segments (also `%2e` forms) are resolved without going above `/` (`/a/../../etc` matches `/etc`). Nothing else is changed; e.g. `//a` and `/a//b` are matched as written.
+
 ## Controller Types
 
 The router supports two types of controllers:

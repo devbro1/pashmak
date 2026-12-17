@@ -678,9 +678,24 @@ Matches a pathname (no query string) against the route without checking the meth
 route.matchPath('/api/users/42'); // { id: '42' }
 ```
 
-### `getRequestPath(url?: string): string`
+### `UrlPathParser`
 
-Returns the pathname of a request URL (`/users/1?x=y` → `/users/1`). Plain paths are cut at `?`/`#` without building a `URL`; anything else (absolute URLs, `//` prefixes, dot segments, spaces, non-ASCII, ...) falls back to `new URL()`, so the result always equals `new URL(url, 'http://localhost').pathname`.
+Lazy parser for a request target such as `req.url` (path + optional query). The router uses it to get the pathname of every request. Each method parses only what it needs on first call and memoizes the result.
+
+- `\` is converted to `/` before parsing.
+- Absolute-form targets (`http://host/a?x=1`) are reduced to their path and query.
+- `.` / `..` segments (also `%2e` forms) are resolved and never go above `/` (`/a/../../etc` → `/etc`).
+- Nothing else is normalized: the path is not percent-decoded or re-encoded; an empty path becomes `/`.
+
+```ts
+const url = new UrlPathParser('/a/b?x=1&x=2');
+url.pathname(); // '/a/b'
+url.search(); // '?x=1&x=2'
+url.query(); // { x: ['1', '2'] }
+url.href(); // original string (with `\` converted to `/`)
+```
+
+> **Security:** `query()` silently drops keys that are property names of `Object.prototype` (`__proto__`, `constructor`, `toString`, `hasOwnProperty`, `valueOf`, ...) and `prototype`, also when percent-encoded (`%5F%5Fproto%5F%5F`). Such keys can be used for prototype pollution or to shadow built-in object methods, so they never reach application code. The full list is exported as `FORBIDDEN_QUERY_KEYS`.
 
 ### Types
 
@@ -714,7 +729,7 @@ type Middleware = (req: Request, res: Response, next: Function) => Promise<any>;
 4. **Async Operations** - Use async/await efficiently
 5. **Memory Management** - Clean up middleware state appropriately
 
-The router parses each request URL once (`getRequestPath`), skips routes whose method does not match before running any regex, runs each route regex at most once per request, and only calls `decodeURIComponent` on params that contain `%`. Run `yarn bench` in `neko-router` to measure.
+The router parses each request URL once (`UrlPathParser`), skips routes whose method does not match before running any regex, runs each route regex at most once per request, and only calls `decodeURIComponent` on params that contain `%`. Run `yarn bench` in `neko-router` to measure.
 
 ## Contributing
 

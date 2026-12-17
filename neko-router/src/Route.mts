@@ -8,6 +8,7 @@ import type {
   Response,
   RouteCheck,
 } from './types.mjs';
+import { UrlPathParser } from './UrlPathParser.mjs';
 
 /**
  * Thrown by {@link Route.match} when a route parameter is not valid
@@ -21,34 +22,6 @@ export class RouteParamDecodeError extends Error {
     super(`Route parameter "${paramName}" is not valid percent-encoding`);
     this.name = 'RouteParamDecodeError';
   }
-}
-
-const PLAIN_PATH = /^\/(?!\/)[A-Za-z0-9\-._~!$&'()*+,;=:@%/]*$/;
-const DOT_SEGMENT = /\/(?:\.|%2e)/i;
-
-/**
- * Returns the pathname of a request URL (e.g. `/users/1?x=y` gives `/users/1`).
- * Plain paths are cut at `?`/`#` without building a `URL`, which is much
- * faster. Anything else (absolute URLs, `//` prefixes, dot segments, spaces,
- * non-ASCII, ...) falls back to `new URL()`, so the result is always the same
- * as `new URL(url, 'http://localhost').pathname`.
- * @param url request url, defaults to `/`
- * @returns the url's pathname
- */
-export function getRequestPath(url: string | undefined): string {
-  if (!url) {
-    return '/';
-  }
-  let end = url.length;
-  const q = url.indexOf('?');
-  if (q !== -1) end = q;
-  const h = url.indexOf('#');
-  if (h !== -1 && h < end) end = h;
-  const path = end === url.length ? url : url.slice(0, end);
-  if (PLAIN_PATH.test(path) && !DOT_SEGMENT.test(path)) {
-    return path;
-  }
-  return new URL(url, 'http://localhost').pathname;
 }
 
 export class Route {
@@ -136,7 +109,7 @@ export class Route {
     if (this.methods.indexOf(request.method as HttpMethod) === -1) {
       return false;
     }
-    return this.testPath(getRequestPath(request.url));
+    return this.testPath(new UrlPathParser(request.url).pathname());
   }
 
   testPath(pathname: string) {
@@ -154,7 +127,7 @@ export class Route {
   /**
    * matches a pathname (no query string) against this route, without checking the method.
    * Runs the regex once and URL-decodes each parameter.
-   * @param pathname pathname, as returned by {@link getRequestPath}
+   * @param pathname pathname, as returned by {@link UrlPathParser.pathname}
    * @returns matched (decoded) params, or false when the path does not match
    * @throws RouteParamDecodeError when a parameter is not valid percent-encoding
    */
