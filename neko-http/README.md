@@ -763,6 +763,33 @@ it('should require authentication', async () => {
 
 ## Advanced Features
 
+### HTTPS
+
+Call `enableHttps({ key, cert })` before `listen()`. `key` and `cert` are PEM strings; no other TLS options are supported.
+
+```typescript
+import { HttpServer } from '@devbro/neko-http';
+import { readFileSync } from 'node:fs';
+
+const server = new HttpServer();
+server.enableHttps({
+  key: readFileSync('server.key', 'utf8'),
+  cert: readFileSync('server.cert', 'utf8'),
+});
+server.setRouter(router);
+await server.listen(443, () => console.log('HTTPS server on port 443'));
+```
+
+The server that `listen()` creates depends on the constructor options:
+
+| Options           | Without `enableHttps` | With `enableHttps`                  |
+| ----------------- | --------------------- | ----------------------------------- |
+| _(none)_          | `http.createServer`   | `https.createServer`                |
+| `useHttp2: true`  | `http2.createServer`  | `http2.createSecureServer`          |
+| `preferBun: true` | `Bun.serve`           | `Bun.serve({ tls: { key, cert } })` |
+
+With `useHttp2` and TLS, `allowHTTP1` is not set, so clients that cannot speak HTTP/2 are rejected. On Node, handlers can check `req.socket.encrypted` to tell an HTTPS request; with `preferBun`, `req.url` holds only the path and query and the request has no socket.
+
 ### HTTP/2 Support
 
 Enable HTTP/2 by passing `useHttp2: true` in the constructor options. When combined with `enableHttps`, a secure HTTP/2 (h2) server is created. Without TLS, an unencrypted HTTP/2 server is created (h2c).
@@ -834,7 +861,7 @@ await server.listen(443, () => {});
 
 #### Configuration Errors with Bun
 
-Using `preferBun: true` and `useHttp2: true` together throws a `BunConfigurationError` because `Bun.serve` handles HTTP/2 automatically when TLS is configured — the `useHttp2` flag is not needed.
+Using `preferBun: true` and `useHttp2: true` together throws a `BunConfigurationError`. HTTP/2 is not available with `preferBun`: `Bun.serve` serves HTTP/2 only with its own `http2: true` option, which neko-http does not set.
 
 ```typescript
 import { HttpServer, BunConfigurationError } from '@devbro/neko-http';
@@ -1388,6 +1415,7 @@ new HttpServer(config?: HttpServerConfig)
 - `start(): Promise<Server>` - Start the HTTP server
 - `stop(): Promise<void>` - Stop the HTTP server gracefully
 - `getHttpHandler(): RequestListener` - Get the HTTP request handler (for testing)
+- `enableHttps(options: { key: string; cert: string }): void` - Serve over TLS; call before `listen()`
 
 #### Types
 
