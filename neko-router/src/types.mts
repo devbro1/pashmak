@@ -27,7 +27,9 @@ export type ControllerDecoratorOptions = {
 };
 
 export type MiddlewareProvider =
-  typeof Middleware | Middleware | ((request: Request, response: Response, next: () => Promise<void>) => Promise<void>);
+  | typeof Middleware
+  | Middleware
+  | ((request: Request, response: Response, next: () => Promise<void>) => Promise<void>);
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 

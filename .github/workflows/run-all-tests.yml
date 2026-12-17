@@ -9,7 +9,17 @@ permissions:
   contents: read
 
 jobs:
+  check-formatting:
+    runs-on: ubuntu-latest
+    name: biome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: biomejs/setup-biome@v2 # version is read from yarn.lock
+      - name: Run Biome
+        run: biome ci .
+
   test-repo:
+    needs: check-formatting
     runs-on: ubuntu-latest
     name: test-repo (${{ matrix.runtime }})
     strategy:
