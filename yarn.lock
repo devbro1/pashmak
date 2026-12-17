@@ -1529,7 +1529,7 @@
     "@babel/helper-string-parser" "^7.29.17"
     "@babel/helper-validator-identifier" "^7.29.17"
 
-"@biomejs/biome@^2.4.9":
+"@biomejs/biome@2.6.10":
   version "2.6.10"
   resolved "https://registry.yarnpkg.com/@biomejs/biome/-/biome-2.6.10.tgz#6006c197698c70aebdd70e5b48e63b4f39973d48"
   integrity sha512-cpdkEmVimYKUOu9GtaDQs7HEPLknqyfBzlBONfkI05VGR7WkL0kTdQ9Fy/dl7S7Do8KDE3dxO7BJx4teWQRwoQ==

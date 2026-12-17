@@ -14,7 +14,9 @@ jobs:
     name: biome
     steps:
       - uses: actions/checkout@v7
-      - uses: biomejs/setup-biome@v2 # version is read from yarn.lock
+      - uses: biomejs/setup-biome@v2
+        with:
+          version: 2.6.10
       - name: Run Biome
         run: biome ci .
 
