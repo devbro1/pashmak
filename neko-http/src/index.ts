@@ -18,16 +18,47 @@ import {
 
 export * from './errors.mjs';
 
+type PemInput = string | Buffer | Array<string | Buffer>;
+
+/**
+ * TLS options for `enableHttps`. Only options that Node (`https`/`http2`) and `Bun.serve` both accept
+ * under the same name are listed; they are passed through unchanged.
+ */
+export type HttpsOptions = {
+  /** Private key(s) in PEM format. */
+  key: PemInput;
+  /** Certificate chain(s) in PEM format. */
+  cert: PemInput;
+  /** Trusted CA certificates, e.g. to verify client certificates. */
+  ca?: PemInput;
+  /** Certificate revocation lists in PEM format. */
+  crl?: PemInput;
+  /** Passphrase for an encrypted `key`. */
+  passphrase?: string;
+  minVersion?: 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3';
+  maxVersion?: 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3';
+  /** OpenSSL cipher list. */
+  ciphers?: string;
+  /** OpenSSL `SSL_OP_*` bitmask. */
+  secureOptions?: number;
+  /** Ask clients for a certificate (mTLS). */
+  requestCert?: boolean;
+  /** Reject clients whose certificate is not signed by `ca`. Used with `requestCert`. */
+  rejectUnauthorized?: boolean;
+};
+
 const isBunRuntime = (): boolean => typeof (globalThis as Record<string, unknown>).Bun !== 'undefined';
 
 export class HttpServer {
-  private httpsCerts: undefined | { key: string; cert: string } = undefined;
+  private httpsOptions: HttpsOptions | undefined = undefined;
 
   constructor(
     private options: {
       uploadPath?: string;
       handleOptionsMethod?: boolean;
       useHttp2?: boolean;
+      /** With `useHttp2` and HTTPS, also accept HTTP/1.1 clients on the same port (Node only). */
+      allowHttp1?: boolean;
       preferBun?: boolean;
     } = { uploadPath: '/tmp/uploads', handleOptionsMethod: true }
   ) {}
@@ -191,8 +222,12 @@ export class HttpServer {
     return;
   }
 
-  enableHttps(options: { key: string; cert: string }) {
-    this.httpsCerts = options;
+  /**
+   * Serve over TLS. Call before `listen()`.
+   * @param options key/cert plus optional TLS options, passed to Node or `Bun.serve` unchanged
+   */
+  enableHttps(options: HttpsOptions) {
+    this.httpsOptions = options;
   }
 
   private async bunHandler(bunReq: globalThis.Request): Promise<globalThis.Response> {
@@ -314,7 +349,7 @@ export class HttpServer {
       };
       return bunGlobal.Bun.serve({
         port,
-        tls: this.httpsCerts ? { key: this.httpsCerts.key, cert: this.httpsCerts.cert } : undefined,
+        tls: this.httpsOptions ? { ...this.httpsOptions } : undefined,
         async fetch(req: globalThis.Request) {
           return me.bunHandler(req);
         },
@@ -324,16 +359,16 @@ export class HttpServer {
     let server: any;
 
     if (this.options.useHttp2) {
-      if (this.httpsCerts) {
+      if (this.httpsOptions) {
         server = createHttp2SecureServer(
-          this.httpsCerts,
+          { ...this.httpsOptions, allowHTTP1: this.options.allowHttp1 ?? false },
           this.getHttpHanlder() as unknown as Parameters<typeof createHttp2SecureServer>[1]
         );
       } else {
         server = createHttp2Server(this.getHttpHanlder() as unknown as Parameters<typeof createHttp2Server>[0]);
       }
-    } else if (this.httpsCerts) {
-      server = createServerSecured(this.httpsCerts, this.getHttpHanlder());
+    } else if (this.httpsOptions) {
+      server = createServerSecured(this.httpsOptions, this.getHttpHanlder());
     } else {
       server = createServer(this.getHttpHanlder());
     }

@@ -765,7 +765,16 @@ it('should require authentication', async () => {
 
 ### HTTPS
 
-Call `enableHttps({ key, cert })` before `listen()`. `key` and `cert` are PEM strings; no other TLS options are supported.
+Call `enableHttps(options)` before `listen()`. `key` and `cert` are required. The other options are the ones Node and `Bun.serve` both accept, and they are passed through unchanged:
+
+| Option                              | Meaning                                                    |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `key`, `cert`                       | PEM string, `Buffer`, or an array of them                  |
+| `ca`, `crl`                         | Trusted CAs / revocation lists (PEM)                       |
+| `passphrase`                        | Passphrase for an encrypted `key`                          |
+| `minVersion`, `maxVersion`          | `'TLSv1'` … `'TLSv1.3'`                                    |
+| `ciphers`, `secureOptions`          | OpenSSL cipher list / `SSL_OP_*` bitmask                   |
+| `requestCert`, `rejectUnauthorized` | Ask for and verify client certificates (mTLS) against `ca` |
 
 ```typescript
 import { HttpServer } from '@devbro/neko-http';
@@ -788,7 +797,7 @@ The server that `listen()` creates depends on the constructor options:
 | `useHttp2: true`  | `http2.createServer`  | `http2.createSecureServer`          |
 | `preferBun: true` | `Bun.serve`           | `Bun.serve({ tls: { key, cert } })` |
 
-With `useHttp2` and TLS, `allowHTTP1` is not set, so clients that cannot speak HTTP/2 are rejected. On Node, handlers can check `req.socket.encrypted` to tell an HTTPS request; with `preferBun`, `req.url` holds only the path and query and the request has no socket.
+With `useHttp2` and TLS, clients that cannot speak HTTP/2 are rejected unless you pass `allowHttp1: true` to the constructor (Node only). On Node, handlers can check `req.socket.encrypted` to tell an HTTPS request; with `preferBun`, `req.url` holds only the path and query and the request has no socket.
 
 ### HTTP/2 Support
 
@@ -1415,7 +1424,7 @@ new HttpServer(config?: HttpServerConfig)
 - `start(): Promise<Server>` - Start the HTTP server
 - `stop(): Promise<void>` - Stop the HTTP server gracefully
 - `getHttpHandler(): RequestListener` - Get the HTTP request handler (for testing)
-- `enableHttps(options: { key: string; cert: string }): void` - Serve over TLS; call before `listen()`
+- `enableHttps(options: HttpsOptions): void` - Serve over TLS; call before `listen()`
 
 #### Types
 
