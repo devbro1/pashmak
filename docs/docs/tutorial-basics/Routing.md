@@ -153,6 +153,8 @@ async (req: Request, res: Response) => {
 };
 ```
 
+Uploaded files are stored in the folder set by `file_upload_path` in your config (`/tmp/uploads` by default). The folder must exist. If `file_upload_path` is not set, a file upload fails with a 500 error.
+
 ## Error Handling
 
 The router handles errors automatically. If you throw an error of type `HttpError`, the HTTP server will render it as JSON. If the error is of any other type, the server will return a generic 500 error.

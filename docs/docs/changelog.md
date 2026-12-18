@@ -8,6 +8,28 @@ All notable changes to Pashmak will be documented here.
 
 ## [Unreleased]
 
+### Added
+- neko-http: `maxBodySize`, `maxUploadSize`, `handlerTimeout`, `headersTimeout`, `keepAliveTimeout`, `idleTimeout` and `requestId` (`'uuid7'`, `'uuid'` (v4), `'counter'` or a function) options.
+- neko-http: more TLS options in `enableHttps`; `allowHttp1` for HTTP/2.
+- neko-http: requires Node.js 26+ or Bun 1.4.5+ (`engines` in package.json).
+- neko-http: HTTP/2 with `preferBun` (`Bun.serve({ http2: true })`, experimental in Bun).
+
+### Changed
+- neko-http: `getHttpHanlder()` renamed to `getHttpHandler()`; the old name is removed.
+- neko-http: bodies of any content type are accepted (`Buffer` for unknown types) instead of `415`; `DELETE` and `QUERY` bodies are parsed; `rawBody` is now the received bytes (`Buffer`); the deprecated `raw_body` alias is removed.
+- neko-http: `requestId` is now a UUID v7 string by default (was a number counter); custom generators must return a string.
+- neko-http: non-multipart bodies are limited to 10 MB by default.
+- neko-http: uploading a file with `uploadPath` set to `undefined` is a 500. Multipart forms without files still work.
+- neko-http: the request ID is set first, so error handlers can read it for body errors and timeouts; `handlerTimeout` counts the whole request, body included.
+- neko-http: server-side multipart failures are 500s through the error handler (only client errors are 400/413).
+- pashmak: `httpServer()` uses the `file_upload_path` config (default `/tmp/uploads`) as the upload folder.
+
+### Fixed
+- neko-http: malformed bodies return `400` instead of hanging; errors after the response started no longer crash; piped/returned streams are no longer cut off; constructor options keep unset defaults.
+- neko-http (Bun): `listen()` calls its callback; `res` emits `finish`/`close`, sets `headersSent`, streams; `req.socket` has the client address.
+- neko-router: `QUERY` added to `HttpMethod`.
+- neko-router: returned streams are piped; a piped response is not turned into `204`.
+
 ## [0.1.64] - 2026-07-01
 
 ### Added

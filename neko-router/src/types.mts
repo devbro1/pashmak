@@ -7,8 +7,6 @@ export type Request = IncomingMessage & {
   headers?: Record<string, string>;
   body?: any;
   rawBody?: any;
-  /** @deprecated Use `rawBody` instead. */
-  raw_body?: any;
   files?: any;
   query?: Record<string, string>;
 };
@@ -31,6 +29,6 @@ export type MiddlewareProvider =
   | Middleware
   | ((request: Request, response: Response, next: () => Promise<void>) => Promise<void>);
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS' | 'QUERY';
 
 export type RouteCheck = (req: Request, res: Response) => boolean;

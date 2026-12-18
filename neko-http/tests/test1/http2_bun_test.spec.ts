@@ -35,15 +35,22 @@ describe('HTTP/2 and Bun.serve support', () => {
     await expect(server.listen(0, () => {})).rejects.toThrow(BunNotAvailableError);
   });
 
-  test('throws BunConfigurationError when preferBun and useHttp2 are both true on Bun', async () => {
-    // Simulate Bun runtime
+  test('preferBun with useHttp2 enables http2 in Bun.serve; allowHttp1 controls http1', async () => {
+    const calls: Record<string, unknown>[] = [];
     await withMockBunServe(
-      () => {},
+      (options: Record<string, unknown>) => {
+        calls.push(options);
+        return {};
+      },
       async () => {
-        const server = new HttpServer({ preferBun: true, useHttp2: true });
-        await expect(server.listen(0, () => {})).rejects.toThrow(BunConfigurationError);
+        await new HttpServer({ preferBun: true, useHttp2: true }).listen(0, () => {});
+        await new HttpServer({ preferBun: true, useHttp2: true, allowHttp1: true }).listen(0, () => {});
+        await new HttpServer({ preferBun: true }).listen(0, () => {});
       }
     );
+    expect(calls[0]).toMatchObject({ http2: true, http1: false });
+    expect(calls[1]).toMatchObject({ http2: true, http1: true });
+    expect(calls[2]).not.toHaveProperty('http2');
   });
 
   test('BunNotAvailableError has correct message and name', () => {
