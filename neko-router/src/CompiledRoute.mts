@@ -1,5 +1,6 @@
+import { Readable, Stream } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { isClass } from '@devbro/neko-helper';
-import { Stream } from 'stream';
 import { Middleware } from './Middleware.mjs';
 import { MiddlewareFactory } from './MiddlewareFactory.mjs';
 import type { Route } from './Route.mjs';
@@ -97,7 +98,10 @@ export class CompiledRoute {
 
     if (controllerRc) {
       const headerContentType = res.getHeader('Content-Type');
-      if (controllerRc instanceof Stream || Buffer.isBuffer(controllerRc)) {
+      if (controllerRc instanceof Readable) {
+        // pipe the stream into the response; this also ends the response
+        await pipeline(controllerRc, res);
+      } else if (controllerRc instanceof Stream || Buffer.isBuffer(controllerRc)) {
         await this.writeAsync(res, controllerRc);
       } else if (!headerContentType && typeof controllerRc === 'object') {
         res.setHeader('Content-Type', 'application/json');
@@ -110,7 +114,12 @@ export class CompiledRoute {
       }
       return;
     } else {
-      res.statusCode = [200].includes(res.statusCode) ? 204 : res.statusCode;
+      // no body returned: 200 becomes 204, unless a stream is piping into the response
+      // (stream.pipe() registers an 'unpipe' listener on its destination)
+      const piped = typeof res.listenerCount === 'function' && res.listenerCount('unpipe') > 0;
+      if (res.statusCode === 200 && !piped) {
+        res.statusCode = 204;
+      }
     }
   }
 

@@ -76,7 +76,7 @@ import { httpServer } from "@devbro/pashmak/facades";
 import { saveForApiDoc } from "./helpers";
 
 const server = httpServer();
-const s = supertest(server.getHttpHanlder());
+const s = supertest(server.getHttpHandler());
 
 let updateResponse = await s
   .put(`/api/v1/cats/${cat_id}`)
