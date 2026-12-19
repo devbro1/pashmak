@@ -1,4 +1,6 @@
 import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { ctx } from '@devbro/neko-context';
 import { type Request, type Response, Router } from '@devbro/neko-router';
@@ -9,6 +11,7 @@ import { BunServerResponse } from '../../src/bun.mjs';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UPLOADS = join(tmpdir(), 'uploads');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function serverWith(setup: (router: Router) => void, options = {}) {
@@ -86,8 +89,8 @@ describe('request body', () => {
   });
 
   test('upload over maxUploadSize is 413', async () => {
-    mkdirSync('/tmp/uploads', { recursive: true });
-    const { s } = serverWith(echo, { maxUploadSize: 10, uploadPath: '/tmp/uploads' });
+    mkdirSync(UPLOADS, { recursive: true });
+    const { s } = serverWith(echo, { maxUploadSize: 10, uploadPath: UPLOADS });
     const r = await s.post('/echo').attach('file', Buffer.alloc(1000), 'big.bin');
     expect(r.status).toBe(413);
   });
@@ -119,13 +122,13 @@ describe('request body', () => {
   });
 
   test('stored uploads land in uploadPath', async () => {
-    mkdirSync('/tmp/uploads', { recursive: true });
+    mkdirSync(UPLOADS, { recursive: true });
     const { s } = serverWith(
       (router) => router.addRoute(['POST'], '/up', (req: Request) => ({ path: req.files.file.filepath })),
-      { uploadPath: '/tmp/uploads' }
+      { uploadPath: UPLOADS }
     );
     const r = await s.post('/up').attach('file', Buffer.from('hi'), 'f.txt');
-    expect(r.body.path.startsWith('/tmp/uploads/')).toBe(true);
+    expect(r.body.path.startsWith(join(UPLOADS, '/'))).toBe(true);
   });
 });
 
@@ -272,7 +275,7 @@ describe('options', () => {
     const server = new HttpServer({ useHttp2: false });
     expect((server as any).options.maxBodySize).toBe(10 * 1024 * 1024);
     expect((server as any).options.handleOptionsMethod).toBe(true);
-    expect((server as any).options.uploadPath).toBe('/tmp/uploads');
+    expect((server as any).options.uploadPath).toBe(UPLOADS);
   });
 
   test('server timeouts are applied', async () => {

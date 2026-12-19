@@ -1,5 +1,6 @@
 import { type DotPaths, loadConfigData } from '@devbro/pashmak/config';
 import { getEnv } from '@devbro/pashmak/helper';
+import os from 'os';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import * as caches_config from './caches';
@@ -21,7 +22,7 @@ const project_configs = {
   caches: loadConfigData(caches_config),
   base_url: getEnv('BASE_URL', 'http://localhost:' + getEnv('PORT', '3000')),
   port: getEnv('PORT', 3000),
-  file_upload_path: '/tmp/uploads',
+  file_upload_path: path.join(os.tmpdir(), 'uploads'),
   migration: {
     path: path.join(__dirname, '..', 'database/migrations'),
   },

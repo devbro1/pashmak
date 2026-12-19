@@ -22,7 +22,7 @@ All notable changes to Pashmak will be documented here.
 - neko-http: uploading a file with `uploadPath` set to `undefined` is a 500. Multipart forms without files still work.
 - neko-http: the request ID is set first, so error handlers can read it for body errors and timeouts; `handlerTimeout` counts the whole request, body included.
 - neko-http: server-side multipart failures are 500s through the error handler (only client errors are 400/413).
-- pashmak: `httpServer()` uses the `file_upload_path` config (default `/tmp/uploads`) as the upload folder.
+- pashmak: `httpServer()` uses the `file_upload_path` config (default `path.join(os.tmpdir(), 'uploads')`) as the upload folder.
 
 ### Fixed
 - neko-http: malformed bodies return `400` instead of hanging; errors after the response started no longer crash; piped/returned streams are no longer cut off; constructor options keep unset defaults.

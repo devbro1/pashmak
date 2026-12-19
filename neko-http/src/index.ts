@@ -2,6 +2,8 @@ import { randomUUID, randomUUIDv7 } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createSecureServer as createHttp2SecureServer, createServer as createHttp2Server } from 'node:http2';
 import { createServer as createServerSecured } from 'node:https';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { context_provider, ctx } from '@devbro/neko-context';
 import { CompiledRoute, type HttpMethod, type Request, Route, type Router } from '@devbro/neko-router';
@@ -57,7 +59,7 @@ export type ErrorHandler = (err: Error, req: IncomingMessage, res: ServerRespons
 
 /** Options for `new HttpServer(options)`. Omitted options keep their defaults. */
 export type HttpServerOptions = {
-  /** Folder for multipart file uploads. Default `/tmp/uploads`. If unset, uploading a file is a server error (500). */
+  /** Folder for multipart file uploads. Default `<os.tmpdir()>/uploads`. If unset, uploading a file is a server error (500). */
   uploadPath?: string;
   /** Answer `OPTIONS` requests for known paths automatically. Default `true`. */
   handleOptionsMethod?: boolean;
@@ -82,7 +84,7 @@ export type HttpServerOptions = {
 };
 
 const DEFAULT_OPTIONS: HttpServerOptions = {
-  uploadPath: '/tmp/uploads',
+  uploadPath: join(tmpdir(), 'uploads'),
   handleOptionsMethod: true,
   maxBodySize: 10 * 1024 * 1024,
   maxUploadSize: 200 * 1024 * 1024,

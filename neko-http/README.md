@@ -63,20 +63,20 @@ const server = new HttpServer({
 });
 ```
 
-| Option                | Default        | Description                                                                                             |
-| --------------------- | -------------- | ------------------------------------------------------------------------------------------------------- |
-| `uploadPath`          | `/tmp/uploads` | Folder for uploaded files. It must exist. If set to `undefined`, a file upload is a server error (500). |
-| `handleOptionsMethod` | `true`         | Answer `OPTIONS` for known paths with `204` and `Access-Control-Allow-Methods`.                         |
-| `maxBodySize`         | 10 MB          | Max bytes of a non-multipart body. Larger bodies get `413`.                                             |
-| `maxUploadSize`       | 200 MB         | Max total bytes of files in a multipart body. Larger uploads get `413`.                                 |
-| `handlerTimeout`      | none           | Max total ms per request, from when processing starts. Slower requests get `503` (`REQUEST_TIMEOUT`).   |
-| `headersTimeout`      | Node's (60 s)  | Max ms to receive request headers. Node `http`/`https` only.                                            |
-| `keepAliveTimeout`    | Node's (5 s)   | How long an idle keep-alive connection stays open. Node `http`/`https` only.                            |
-| `idleTimeout`         | runtime's      | Close a connection idle this many ms. Bun: rounded up to seconds, max 255.                              |
-| `requestId`           | `'uuid7'`      | `'uuid7'`, `'uuid'` (v4), `'counter'` or a function. See [Request ID](#request-context-and-request-id). |
-| `useHttp2`            | `false`        | Serve HTTP/2. See [HTTP/2](#http2).                                                                     |
-| `allowHttp1`          | `false`        | With `useHttp2`, also accept HTTP/1.1 clients. Node: HTTPS only.                                        |
-| `preferBun`           | `false`        | Use `Bun.serve`. See [Bun.serve](#bunserve).                                                            |
+| Option                | Default               | Description                                                                                             |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
+| `uploadPath`          | `os.tmpdir()/uploads` | Folder for uploaded files. It must exist. If set to `undefined`, a file upload is a server error (500). |
+| `handleOptionsMethod` | `true`                | Answer `OPTIONS` for known paths with `204` and `Access-Control-Allow-Methods`.                         |
+| `maxBodySize`         | 10 MB                 | Max bytes of a non-multipart body. Larger bodies get `413`.                                             |
+| `maxUploadSize`       | 200 MB                | Max total bytes of files in a multipart body. Larger uploads get `413`.                                 |
+| `handlerTimeout`      | none                  | Max total ms per request, from when processing starts. Slower requests get `503` (`REQUEST_TIMEOUT`).   |
+| `headersTimeout`      | Node's (60 s)         | Max ms to receive request headers. Node `http`/`https` only.                                            |
+| `keepAliveTimeout`    | Node's (5 s)          | How long an idle keep-alive connection stays open. Node `http`/`https` only.                            |
+| `idleTimeout`         | runtime's             | Close a connection idle this many ms. Bun: rounded up to seconds, max 255.                              |
+| `requestId`           | `'uuid7'`             | `'uuid7'`, `'uuid'` (v4), `'counter'` or a function. See [Request ID](#request-context-and-request-id). |
+| `useHttp2`            | `false`               | Serve HTTP/2. See [HTTP/2](#http2).                                                                     |
+| `allowHttp1`          | `false`               | With `useHttp2`, also accept HTTP/1.1 clients. Node: HTTPS only.                                        |
+| `preferBun`           | `false`               | Use `Bun.serve`. See [Bun.serve](#bunserve).                                                            |
 
 ## Requests
 
