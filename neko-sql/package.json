@@ -1,6 +1,6 @@
 {
   "name": "@devbro/neko-sql",
-  "version": "0.1.48",
+  "version": "0.1.49",
   "description": "Composable SQL query builder for TypeScript - write queries like a poet, execute them like a pro",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -26,6 +26,9 @@
   },
   "author": "Farzad Meow Khalafi",
   "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
   "devDependencies": {
     "@faker-js/faker": "^9.5.1",
     "@types/better-sqlite3": "^7.6.12",

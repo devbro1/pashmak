@@ -1,8 +1,11 @@
 {
   "name": "test_app",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "main": "index.js",
   "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
   "type": "module",
   "scripts": {
     "prepare": "husky",

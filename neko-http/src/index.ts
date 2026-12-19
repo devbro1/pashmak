@@ -1,6 +1,9 @@
+import { randomUUID, randomUUIDv7 } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createSecureServer as createHttp2SecureServer, createServer as createHttp2Server } from 'node:http2';
 import { createServer as createServerSecured } from 'node:https';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { context_provider, ctx } from '@devbro/neko-context';
 import { CompiledRoute, type HttpMethod, type Request, Route, type Router } from '@devbro/neko-router';
@@ -8,32 +11,108 @@ import formidable from 'formidable';
 // @ts-expect-error
 import { firstValues } from 'formidable/src/helpers/firstValues.js';
 import qs from 'qs';
+import { BunServerResponse } from './bun.mjs';
 import {
-  BunConfigurationError,
   BunNotAvailableError,
+  HttpBadRequestError,
   HttpError,
   HttpNotFoundError,
-  HttpUnsupportedMediaTypeError,
+  HttpPayloadTooLargeError,
+  HttpServiceUnavailableError,
 } from './errors.mjs';
 
 export * from './errors.mjs';
 
+type PemInput = string | Buffer | Array<string | Buffer>;
+
+/**
+ * TLS options for `enableHttps`. Only options that Node (`https`/`http2`) and `Bun.serve` both accept
+ * under the same name are listed; they are passed through unchanged.
+ */
+export type HttpsOptions = {
+  /** Private key(s) in PEM format. */
+  key: PemInput;
+  /** Certificate chain(s) in PEM format. */
+  cert: PemInput;
+  /** Trusted CA certificates, e.g. to verify client certificates. */
+  ca?: PemInput;
+  /** Certificate revocation lists in PEM format. */
+  crl?: PemInput;
+  /** Passphrase for an encrypted `key`. */
+  passphrase?: string;
+  minVersion?: 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3';
+  maxVersion?: 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3';
+  /** OpenSSL cipher list. */
+  ciphers?: string;
+  /** OpenSSL `SSL_OP_*` bitmask. */
+  secureOptions?: number;
+  /** Ask clients for a certificate (mTLS). */
+  requestCert?: boolean;
+  /** Reject clients whose certificate is not signed by `ca`. Used with `requestCert`. */
+  rejectUnauthorized?: boolean;
+};
+
+/** Returns the ID stored in the request context as `requestId`. */
+export type RequestIdGenerator = (request: Request, response: ServerResponse) => string;
+
+export type ErrorHandler = (err: Error, req: IncomingMessage, res: ServerResponse) => Promise<void>;
+
+/** Options for `new HttpServer(options)`. Omitted options keep their defaults. */
+export type HttpServerOptions = {
+  /** Folder for multipart file uploads. Default `<os.tmpdir()>/uploads`. If unset, uploading a file is a server error (500). */
+  uploadPath?: string;
+  /** Answer `OPTIONS` requests for known paths automatically. Default `true`. */
+  handleOptionsMethod?: boolean;
+  useHttp2?: boolean;
+  /** With `useHttp2`, also accept HTTP/1.1 clients on the same port. Node: HTTPS only; Bun: with or without HTTPS. */
+  allowHttp1?: boolean;
+  preferBun?: boolean;
+  /** Max size in bytes of a non-multipart body (JSON, form, text, other). Default 10 MB. Larger bodies get 413. */
+  maxBodySize?: number;
+  /** Max total size in bytes of the files in a multipart body. Default 200 MB. Larger uploads get 413. */
+  maxUploadSize?: number;
+  /** Max total time in ms for a request, from when processing starts (body parsing, middlewares, handler). Default none. Slower requests get 503. */
+  handlerTimeout?: number;
+  /** Max time in ms to receive the request headers (Node `http`/`https` only). Default Node's (60 s). */
+  headersTimeout?: number;
+  /** How long in ms an idle keep-alive connection stays open (Node `http`/`https` only). Default Node's (5 s). */
+  keepAliveTimeout?: number;
+  /** Close a connection with no activity for this many ms. Node: `server.setTimeout()`; Bun: `idleTimeout` (rounded up to seconds, max 255). Default runtime's. */
+  idleTimeout?: number;
+  /** How `requestId` is made: `'uuid7'` (UUID v7; default), `'uuid'` (UUID v4), `'counter'` (`'1'`, `'2'`, … per server instance) or a function. */
+  requestId?: 'uuid7' | 'uuid' | 'counter' | RequestIdGenerator;
+};
+
+const DEFAULT_OPTIONS: HttpServerOptions = {
+  uploadPath: join(tmpdir(), 'uploads'),
+  handleOptionsMethod: true,
+  maxBodySize: 10 * 1024 * 1024,
+  maxUploadSize: 200 * 1024 * 1024,
+  requestId: 'uuid7',
+};
+
+const BODY_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE', 'QUERY'];
+
 const isBunRuntime = (): boolean => typeof (globalThis as Record<string, unknown>).Bun !== 'undefined';
 
 export class HttpServer {
-  private httpsCerts: undefined | { key: string; cert: string } = undefined;
-
-  constructor(
-    private options: {
-      uploadPath?: string;
-      handleOptionsMethod?: boolean;
-      useHttp2?: boolean;
-      preferBun?: boolean;
-    } = { uploadPath: '/tmp/uploads', handleOptionsMethod: true }
-  ) {}
-  private requestId: number = 1;
-
+  private httpsOptions: HttpsOptions | undefined = undefined;
+  private options: HttpServerOptions;
+  private requestCounter: number = 1;
   private router: Router | undefined;
+
+  constructor(options: HttpServerOptions = {}) {
+    this.options = { ...DEFAULT_OPTIONS, ...options };
+    const requestId = this.options.requestId;
+    if (typeof requestId === 'function') {
+      this.generateRequestId = requestId;
+    } else if (requestId === 'uuid') {
+      this.generateRequestId = () => randomUUID();
+    } else if (requestId === 'counter') {
+      this.generateRequestId = () => String(this.requestCounter++);
+    }
+  }
+
   setRouter(router: Router) {
     this.router = router;
   }
@@ -42,13 +121,17 @@ export class HttpServer {
     return this.router;
   }
 
-  getHttpHanlder() {
+  /** Returns a Node request listener that runs requests through this server, e.g. for `supertest`. */
+  getHttpHandler() {
     return (req: IncomingMessage, res: ServerResponse) => {
       return this.handle(req, res);
     };
   }
 
   private async errorHandler(err: Error, req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (res.headersSent) {
+      return;
+    }
     if (err instanceof HttpError) {
       res.writeHead(err.statusCode, { 'Content-Type': 'application/json' });
       res.end(
@@ -64,68 +147,124 @@ export class HttpServer {
     res.end('Internal Server Error');
   }
 
-  setErrorHandler(handler: (err: Error, req: IncomingMessage, res: ServerResponse) => Promise<void>) {
+  setErrorHandler(handler: ErrorHandler) {
     this.errorHandler = handler;
   }
 
-  generateRequestId(request: IncomingMessage, response: ServerResponse): number | string {
-    return this.requestId++;
-  }
-  setRequestIdGenerator(func: (request: Request, response: ServerResponse) => number | string) {
-    this.generateRequestId = func;
+  generateRequestId(request: IncomingMessage, response: ServerResponse): string {
+    return randomUUIDv7();
   }
 
-  async preprocessRequest(req: Request): Promise<Request> {
-    return new Promise(async (resolve, reject) => {
-      req.query = qs.parse(req.url?.split('?')[1] || '', {
-        ignoreQueryPrefix: true,
-        depth: 10,
-        interpretNumericEntities: true,
-      }) as Record<string, any>;
+  setRequestIdGenerator(func: RequestIdGenerator) {
+    this.generateRequestId = func as (request: IncomingMessage, response: ServerResponse) => string;
+  }
 
-      req.rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-      req.raw_body = req.rawBody;
-
-      if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
-        if (
-          req.headers['content-type']?.includes('multipart/form-data') ||
-          req.headers['content-type']?.includes('application/x-www-form-urlencoded') ||
-          req.headers['content-type']?.includes('application/json')
-        ) {
-          const form = formidable({
-            multiples: true,
-            uploadDir: this.options.uploadPath,
-            keepExtensions: true,
-          });
-
-          const [fields, files] = await form.parse(req);
-          req.body = firstValues(form, fields);
-          req.files = firstValues(form, files);
-
-          resolve(req);
-          return;
-        } else {
-          let body = '';
-
-          req.on('data', (chunk: any) => {
-            body += chunk.toString(); // Convert Buffer to string
-          });
-
-          req.on('end', () => {
-            if (req.headers['content-type']?.includes('text/plain')) {
-              req.body = body;
-            } else {
-              reject(new HttpUnsupportedMediaTypeError());
-            }
-
-            resolve(req);
-            return;
-          });
-        }
-      } else {
-        resolve(req);
+  /**
+   * Reads the body up to `limit` bytes.
+   * @throws HttpPayloadTooLargeError when the body is larger than `limit`
+   */
+  private async readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
+    if (Number(req.headers['content-length']) > limit) {
+      throw new HttpPayloadTooLargeError();
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > limit) {
+        throw new HttpPayloadTooLargeError();
       }
-    });
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+  }
+
+  /**
+   * Parses the query string and, for POST/PUT/PATCH/DELETE/QUERY, the body.
+   * Sets `req.body` (object for JSON/form, string for `text/*`, Buffer otherwise), `req.rawBody` (Buffer;
+   * undefined for multipart and bodyless methods) and `req.files` (multipart).
+   * @throws HttpBadRequestError on a malformed body, HttpPayloadTooLargeError when over a size limit
+   */
+  async preprocessRequest(req: Request): Promise<Request> {
+    req.query = qs.parse(req.url?.split('?')[1] || '', {
+      ignoreQueryPrefix: true,
+      depth: 10,
+      interpretNumericEntities: true,
+    }) as Record<string, any>;
+
+    req.rawBody = undefined;
+
+    if (!BODY_METHODS.includes(req.method)) {
+      return req;
+    }
+
+    const contentType = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+
+    if (contentType === 'multipart/form-data') {
+      const uploadPath = this.options.uploadPath;
+      let fileWithoutUploadPath = false;
+      const form = formidable({
+        multiples: true,
+        uploadDir: uploadPath,
+        keepExtensions: true,
+        maxFieldsSize: this.options.maxBodySize,
+        maxFileSize: this.options.maxUploadSize,
+        maxTotalFileSize: this.options.maxUploadSize,
+        // only called for file parts: skip files when there is nowhere to store them
+        filter: () => {
+          fileWithoutUploadPath ||= !uploadPath;
+          return !!uploadPath;
+        },
+      });
+      let fields: formidable.Fields;
+      let files: formidable.Files;
+      try {
+        [fields, files] = await form.parse(req);
+      } catch (err: any) {
+        // formidable marks client errors with httpCode 4xx; anything else is a server error (500)
+        if (err?.httpCode === 413) {
+          throw new HttpPayloadTooLargeError();
+        }
+        if (err?.httpCode >= 400 && err?.httpCode < 500) {
+          throw new HttpBadRequestError('Malformed multipart body');
+        }
+        throw err;
+      }
+      if (fileWithoutUploadPath) {
+        throw new Error('http upload folder is not set. cannot handle file upload without it.');
+      }
+      req.body = firstValues(form, fields);
+      req.files = firstValues(form, files);
+      return req;
+    }
+
+    const raw = await this.readBody(req, this.options.maxBodySize ?? Number.POSITIVE_INFINITY);
+    req.rawBody = raw;
+    if (raw.length === 0) {
+      return req;
+    }
+
+    if (contentType === 'application/json' || contentType.endsWith('+json')) {
+      try {
+        req.body = JSON.parse(raw.toString('utf8'));
+      } catch {
+        throw new HttpBadRequestError('Malformed JSON body');
+      }
+    } else if (contentType === 'application/x-www-form-urlencoded') {
+      // first value wins for repeated keys, as before
+      const body: Record<string, string> = {};
+      for (const [key, value] of new URLSearchParams(raw.toString('utf8'))) {
+        if (!(key in body)) {
+          body[key] = value;
+        }
+      }
+      req.body = body;
+    } else if (contentType.startsWith('text/')) {
+      req.body = raw.toString('utf8');
+    } else {
+      req.body = raw;
+    }
+    return req;
   }
 
   async handleOptionsRequest(req: Request, res: ServerResponse): Promise<CompiledRoute | undefined> {
@@ -159,53 +298,97 @@ export class HttpServer {
     return cr;
   }
 
-  async handle(req: IncomingMessage, res: ServerResponse) {
-    try {
-      await context_provider.run(async () => {
-        try {
-          req = await this.preprocessRequest(req as Request);
-          ctx().set('request', req);
-          ctx().set('response', res);
-          ctx().set('requestId', this.generateRequestId(req, res));
-
-          let compiledRoute = this.router?.getCompiledRoute(req as Request, res);
-
-          if (req.method === 'OPTIONS' && compiledRoute === undefined) {
-            compiledRoute = await this.handleOptionsRequest(req as Request, res);
-          }
-
-          if (compiledRoute === undefined) {
-            throw new HttpNotFoundError(`Route ${req.method} ${req.url} not found`);
-          }
-          await compiledRoute?.run();
-        } catch (err) {
-          await this.errorHandler(err as Error, req, res);
-        }
-      });
-    } catch (e: any) {
-      await this.errorHandler(e, req, res);
-    } finally {
-      // make sure connection is closed no matter what, otherwise response is never sent.
-      res.end();
+  /** Runs the error handler. If the response already started, the connection is closed so the client sees it as cut off. */
+  private async handleError(err: Error, req: IncomingMessage, res: ServerResponse) {
+    if (res.writableEnded) {
+      return;
     }
-    return;
+    const headersSent = res.headersSent;
+    try {
+      await this.errorHandler(err, req, res);
+    } catch {
+      // the error handler failed (e.g. writeHead after headers were sent)
+      if (!res.headersSent) {
+        res.statusCode = 500;
+      }
+    }
+    if (headersSent) {
+      res.destroy();
+    }
   }
 
-  enableHttps(options: { key: string; cert: string }) {
-    this.httpsCerts = options;
+  private withTimeout(work: Promise<unknown>): Promise<unknown> {
+    const ms = this.options.handlerTimeout;
+    if (!ms) {
+      return work;
+    }
+    // after a timeout the response is already sent, so a later failure has nowhere to go
+    work.catch(() => {});
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new HttpServiceUnavailableError('Request timed out', 'REQUEST_TIMEOUT')), ms);
+    });
+    return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
   }
 
-  private async bunHandler(bunReq: globalThis.Request): Promise<globalThis.Response> {
-    const bodyBuffer = bunReq.body ? Buffer.from(await bunReq.arrayBuffer()) : Buffer.alloc(0);
+  /** Parses the body, finds the route and runs it. */
+  private async processRequest(req: IncomingMessage, res: ServerResponse) {
+    await this.preprocessRequest(req as Request);
 
-    const readable = new Readable({
-      read() {
-        this.push(bodyBuffer);
-        this.push(null);
-      },
+    let compiledRoute = this.router?.getCompiledRoute(req as Request, res);
+
+    if (req.method === 'OPTIONS' && compiledRoute === undefined) {
+      compiledRoute = await this.handleOptionsRequest(req as Request, res);
+    }
+
+    if (compiledRoute === undefined) {
+      throw new HttpNotFoundError(`Route ${req.method} ${req.url} not found`);
+    }
+    await compiledRoute.run();
+  }
+
+  async handle(req: IncomingMessage, res: ServerResponse) {
+    // a response piped from a stream is ended by the stream, not here
+    let piped = false;
+    res.once?.('pipe', () => {
+      piped = true;
     });
 
+    // everything, including error handling, runs in the request context with the request ID set first
+    await context_provider.run(async () => {
+      try {
+        ctx().set('requestId', this.generateRequestId(req, res));
+        ctx().set('request', req);
+        ctx().set('response', res);
+        await this.withTimeout(this.processRequest(req, res));
+      } catch (err) {
+        await this.handleError(err as Error, req, res);
+      } finally {
+        // make sure the response is ended, otherwise it is never sent
+        // (HTTP/2 compat responses have no `destroyed`; their stream does)
+        const destroyed = res.destroyed || (res as any).stream?.destroyed;
+        if (!piped && !res.writableEnded && !destroyed) {
+          res.end();
+        }
+      }
+    });
+  }
+
+  /**
+   * Serve over TLS. Call before `listen()`.
+   * @param options key/cert plus optional TLS options, passed to Node or `Bun.serve` unchanged
+   */
+  enableHttps(options: HttpsOptions) {
+    this.httpsOptions = options;
+  }
+
+  private bunHandler(
+    bunReq: globalThis.Request,
+    server: { requestIP?: (r: globalThis.Request) => { address: string; port: number } | null }
+  ): Promise<globalThis.Response> {
+    const readable = bunReq.body ? Readable.fromWeb(bunReq.body as any) : Readable.from([]);
     const url = new URL(bunReq.url);
+    const ip = server?.requestIP?.(bunReq);
 
     const req = Object.assign(readable, {
       method: bunReq.method,
@@ -214,128 +397,70 @@ export class HttpServer {
       httpVersion: '1.1',
       httpVersionMajor: 1,
       httpVersionMinor: 1,
+      socket: { remoteAddress: ip?.address, remotePort: ip?.port, encrypted: url.protocol === 'https:' },
     }) as unknown as IncomingMessage;
 
-    const responseState = {
-      statusCode: 200,
-      headers: {} as Record<string, string | string[]>,
-      body: [] as Buffer[],
-      ended: false,
-    };
-
-    const res = {
-      get statusCode() {
-        return responseState.statusCode;
-      },
-      set statusCode(code: number) {
-        responseState.statusCode = code;
-      },
-      get writableEnded() {
-        return responseState.ended;
-      },
-      get finished() {
-        return responseState.ended;
-      },
-      headersSent: false,
-      setHeader(name: string, value: string | string[]) {
-        responseState.headers[name.toLowerCase()] = value;
-      },
-      getHeader(name: string) {
-        return responseState.headers[name.toLowerCase()];
-      },
-      removeHeader(name: string) {
-        delete responseState.headers[name.toLowerCase()];
-      },
-      writeHead(code: number, hdrs?: Record<string, string | string[]>) {
-        responseState.statusCode = code;
-        if (hdrs) {
-          for (const [k, v] of Object.entries(hdrs)) {
-            responseState.headers[k.toLowerCase()] = v;
-          }
-        }
-        return this;
-      },
-      write(chunk: unknown) {
-        if (chunk) {
-          responseState.body.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string));
-        }
-        return true;
-      },
-      end(chunk?: unknown) {
-        if (chunk) {
-          responseState.body.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string));
-        }
-        responseState.ended = true;
-      },
-      on() {
-        return this;
-      },
-      once() {
-        return this;
-      },
-      emit() {
-        return false;
-      },
-    } as unknown as ServerResponse;
-
-    await this.handle(req, res);
-
-    const responseHeaders = new Headers();
-    for (const [key, value] of Object.entries(responseState.headers)) {
-      if (Array.isArray(value)) {
-        for (const v of value) {
-          responseHeaders.append(key, v);
-        }
-      } else {
-        responseHeaders.set(key, value);
-      }
-    }
-
-    return new Response(responseState.body.length > 0 ? Buffer.concat(responseState.body) : null, {
-      status: responseState.statusCode,
-      headers: responseHeaders,
-    });
+    const res = new BunServerResponse();
+    bunReq.signal?.addEventListener('abort', () => res.destroy());
+    this.handle(req, res as unknown as ServerResponse).catch(() => res.destroy());
+    return res.response;
   }
 
+  /**
+   * Starts listening. Returns the Node server, or the `Bun.serve` server with `preferBun`.
+   * @param port port to listen on
+   * @param callback called once the server is listening
+   */
   async listen(port: number, callback: () => void) {
     if (this.options.preferBun) {
       if (!isBunRuntime()) {
         throw new BunNotAvailableError();
       }
-      if (this.options.useHttp2) {
-        throw new BunConfigurationError(
-          'useHttp2 is not compatible with preferBun. Bun.serve handles HTTP/2 automatically when TLS is configured.'
-        );
-      }
-
       const me = this;
       const bunGlobal = globalThis as unknown as {
         Bun: { serve: (opts: Record<string, unknown>) => unknown };
       };
-      return bunGlobal.Bun.serve({
+      const idle = this.options.idleTimeout;
+      const bunServer = bunGlobal.Bun.serve({
         port,
-        tls: this.httpsCerts ? { key: this.httpsCerts.key, cert: this.httpsCerts.cert } : undefined,
-        async fetch(req: globalThis.Request) {
-          return me.bunHandler(req);
+        tls: this.httpsOptions ? { ...this.httpsOptions } : undefined,
+        maxRequestBodySize: Math.max(this.options.maxBodySize ?? 0, this.options.maxUploadSize ?? 0) || undefined,
+        idleTimeout: idle === undefined ? undefined : Math.min(255, Math.ceil(idle / 1000)),
+        // HTTP/2 in Bun.serve is experimental; like Node, HTTP/1.1 is refused unless allowHttp1 is set
+        ...(this.options.useHttp2 ? { http2: true, http1: this.options.allowHttp1 === true } : {}),
+        async fetch(req: globalThis.Request, server: any) {
+          return me.bunHandler(req, server);
         },
       });
+      callback();
+      return bunServer;
     }
 
     let server: any;
 
     if (this.options.useHttp2) {
-      if (this.httpsCerts) {
+      if (this.httpsOptions) {
         server = createHttp2SecureServer(
-          this.httpsCerts,
-          this.getHttpHanlder() as unknown as Parameters<typeof createHttp2SecureServer>[1]
+          { ...this.httpsOptions, allowHTTP1: this.options.allowHttp1 ?? false },
+          this.getHttpHandler() as unknown as Parameters<typeof createHttp2SecureServer>[1]
         );
       } else {
-        server = createHttp2Server(this.getHttpHanlder() as unknown as Parameters<typeof createHttp2Server>[0]);
+        server = createHttp2Server(this.getHttpHandler() as unknown as Parameters<typeof createHttp2Server>[0]);
       }
-    } else if (this.httpsCerts) {
-      server = createServerSecured(this.httpsCerts, this.getHttpHanlder());
+    } else if (this.httpsOptions) {
+      server = createServerSecured(this.httpsOptions, this.getHttpHandler());
     } else {
-      server = createServer(this.getHttpHanlder());
+      server = createServer(this.getHttpHandler());
+    }
+
+    if (this.options.headersTimeout !== undefined && 'headersTimeout' in server) {
+      server.headersTimeout = this.options.headersTimeout;
+    }
+    if (this.options.keepAliveTimeout !== undefined && 'keepAliveTimeout' in server) {
+      server.keepAliveTimeout = this.options.keepAliveTimeout;
+    }
+    if (this.options.idleTimeout !== undefined) {
+      server.setTimeout(this.options.idleTimeout);
     }
 
     return server.listen(port, callback);

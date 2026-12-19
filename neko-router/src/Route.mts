@@ -8,6 +8,21 @@ import type {
   Response,
   RouteCheck,
 } from './types.mjs';
+import { UrlPathParser } from './UrlPathParser.mjs';
+
+/**
+ * Thrown by {@link Route.match} when a route parameter is not valid
+ * percent-encoding (e.g. `/users/%E0%A4%A`). Default server error handlers answer it with 500.
+ */
+export class RouteParamDecodeError extends Error {
+  constructor(
+    public paramName: string,
+    public rawValue: string
+  ) {
+    super(`Route parameter "${paramName}" is not valid percent-encoding`);
+    this.name = 'RouteParamDecodeError';
+  }
+}
 
 export class Route {
   private middlewares: MiddlewareProvider[] = [];
@@ -94,8 +109,7 @@ export class Route {
     if (this.methods.indexOf(request.method as HttpMethod) === -1) {
       return false;
     }
-    const url = new URL(request.url || '/', 'http://localhost');
-    return this.testPath(url.pathname);
+    return this.testPath(new UrlPathParser(request.url).pathname());
   }
 
   testPath(pathname: string) {
@@ -103,9 +117,52 @@ export class Route {
   }
 
   /**
-   * returns details of the match, otherwise it returns false
+   * returns true if this route accepts the given HTTP method
+   * @param method http method of the request
+   */
+  hasMethod(method: string | undefined) {
+    return this.methods.indexOf(method as HttpMethod) !== -1;
+  }
+
+  /**
+   * matches a pathname (no query string) against this route, without checking the method.
+   * Runs the regex once and URL-decodes each parameter.
+   * @param pathname pathname, as returned by {@link UrlPathParser.pathname}
+   * @returns matched (decoded) params, or false when the path does not match
+   * @throws RouteParamDecodeError when a parameter is not valid percent-encoding
+   */
+  matchPath(pathname: string): Record<string, string> | false {
+    const r = this.urlRegex.exec(pathname);
+    if (!r) {
+      return false;
+    }
+
+    const params: Record<string, string> = {};
+    const groups = r.groups;
+    if (groups) {
+      for (const name in groups) {
+        const value = groups[name];
+        if (value.indexOf('%') === -1) {
+          params[name] = value;
+          continue;
+        }
+        try {
+          params[name] = decodeURIComponent(value);
+        } catch {
+          throw new RouteParamDecodeError(name, value);
+        }
+      }
+    }
+    return params;
+  }
+
+  /**
+   * returns details of the match, otherwise it returns false.
+   * Matching runs on the encoded path (so `%2F` stays inside one parameter);
+   * each matched parameter is then URL-decoded.
    * @param request the request to match
-   * @returns object cotaining details of match including matched params
+   * @returns object cotaining details of match including matched (decoded) params
+   * @throws RouteParamDecodeError when a parameter is not valid percent-encoding
    */
   match(request: Request) {
     if (this.methods.indexOf(request.method as HttpMethod) === -1) {
@@ -114,14 +171,14 @@ export class Route {
 
     const url = new URL(request.url || '/', 'http://localhost');
 
-    const r = this.urlRegex.exec(url.pathname);
-    if (!r) {
+    const params = this.matchPath(url.pathname);
+    if (!params) {
       return false;
     }
 
     return {
       url,
-      params: r.groups || {},
+      params,
     };
   }
 

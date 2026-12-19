@@ -93,6 +93,7 @@ describe('create project command (non-interactive)', () => {
     expect(pkg.scripts.dev).toContain('tsx --watch');
     expect(pkg.scripts.lint).toContain('biome check');
     expect(pkg.scripts.prepare).toBe('husky');
+    expect(pkg.engines.node).toBe('>=26');
 
     const config = (file: string) => fs.readFile(path.join(projectPath, 'src/config', file), 'utf-8');
     expect(await config('caches.ts')).toContain("provider: 'memory'");

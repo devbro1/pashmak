@@ -237,6 +237,9 @@ export class CreateProjectCommand extends Command {
       packageJson.scripts['test:watch'] = 'vitest --watch';
       packageJson.scripts['test:coverage'] = 'vitest run --coverage';
     }
+    if (this.executor !== 'bun') {
+      packageJson.engines = { ...packageJson.engines, node: '>=26' };
+    }
     //save back to package.json
     await fs.writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2));
   }

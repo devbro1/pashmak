@@ -96,7 +96,8 @@ export const cli = createSingleton<Cli>(() => {
 });
 
 export const httpServer = createSingleton<HttpServer>(() => {
-  const server = new HttpServer();
+  const uploadPath = config.get('file_upload_path');
+  const server = new HttpServer(uploadPath ? { uploadPath } : {});
 
   server.setErrorHandler(handleHttpErrors);
   server.setRouter(router());
