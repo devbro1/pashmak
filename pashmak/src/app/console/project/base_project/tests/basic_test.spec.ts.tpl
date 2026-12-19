@@ -8,7 +8,7 @@ describe("basic tests", () => {
   test("funcational controller", async () => {
     const server = httpServer();
 
-    const s = supertest(server.getHttpHanlder());
+    const s = supertest(server.getHttpHandler());
 
     let r = await s.get("/api/v1/meow");
     expect(r.status).toBe(200);
@@ -18,7 +18,7 @@ describe("basic tests", () => {
   test("class controller", async () => {
     const server = httpServer();
 
-    const s = supertest(server.getHttpHanlder());
+    const s = supertest(server.getHttpHandler());
 
     let r = await s.get("/api/v1/hello");
     expect(r.status).toBe(200);

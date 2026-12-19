@@ -26,6 +26,9 @@
   },
   "author": "Farzad Meow Khalafi",
   "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
   "devDependencies": {
     "@faker-js/faker": "^9.5.1",
     "@types/better-sqlite3": "^7.6.12",

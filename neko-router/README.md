@@ -14,7 +14,7 @@ npm install @devbro/neko-router
 - 🛣️ **Path Parameters** - Dynamic route segments with type safety
 - 🔒 **Middleware Support** - Function and class-based middleware
 - 🔄 **Singleton & Per-Request** - Choose middleware lifecycle
-- 📝 **Multiple HTTP Methods** - GET, POST, PUT, DELETE, PATCH, etc.
+- 📝 **Multiple HTTP Methods** - GET, POST, PUT, DELETE, PATCH, QUERY, etc.
 - 🎨 **Fluent API** - Chainable, intuitive interface
 - 🛡️ **Type-Safe** - Full TypeScript support
 - ⚡ **High Performance** - Fast route matching and resolution
@@ -78,6 +78,16 @@ router.addRoute(['DELETE'], '/api/posts/:id', async (req: Request, res: Response
   return null;
 });
 ```
+
+### Return Values
+
+What a handler returns becomes the response body:
+
+- object or array: JSON, with `Content-Type: application/json`
+- string or number: text, with `Content-Type: text/plain`
+- `Buffer`: written as is
+- `Readable` stream: piped into the response, which ends with the stream
+- nothing: status `200` becomes `204`, unless a stream is being piped into `res`
 
 ### Multiple HTTP Methods
 
@@ -707,7 +717,7 @@ interface Request {
   params?: Record<string, string>;
   query?: Record<string, any>;
   body?: any;
-  rawBody?: any; // `raw_body` is kept as a deprecated alias
+  rawBody?: any;
   [key: string]: any;
 }
 
