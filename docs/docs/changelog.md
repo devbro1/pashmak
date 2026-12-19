@@ -11,7 +11,7 @@ All notable changes to Pashmak will be documented here.
 ### Added
 - neko-http: `maxBodySize`, `maxUploadSize`, `handlerTimeout`, `headersTimeout`, `keepAliveTimeout`, `idleTimeout` and `requestId` (`'uuid7'`, `'uuid'` (v4), `'counter'` or a function) options.
 - neko-http: more TLS options in `enableHttps`; `allowHttp1` for HTTP/2.
-- neko-http: requires Node.js 26+ or Bun 1.4.5+ (`engines` in package.json).
+- All packages now require Node.js 26+ (`engines` in package.json); neko-http also supports Bun 1.4.5+. New projects from `create project` (non-Bun executors) get `engines.node >=26`.
 - neko-http: HTTP/2 with `preferBun` (`Bun.serve({ http2: true })`, experimental in Bun).
 
 ### Changed

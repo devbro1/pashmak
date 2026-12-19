@@ -30,6 +30,9 @@
   },
   "author": "Farzad Meow Khalafi",
   "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
   "dependencies": {
     "@devbro/neko-helper": "^0.1.*"
   },
