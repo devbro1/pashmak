@@ -63,32 +63,33 @@ const server = new HttpServer({
 });
 ```
 
-| Option                | Default               | Description                                                                                             |
-| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `uploadPath`          | `os.tmpdir()/uploads` | Folder for uploaded files. It must exist. If set to `undefined`, a file upload is a server error (500). |
-| `handleOptionsMethod` | `true`                | Answer `OPTIONS` for known paths with `204` and `Access-Control-Allow-Methods`.                         |
-| `maxBodySize`         | 10 MB                 | Max bytes of a non-multipart body. Larger bodies get `413`.                                             |
-| `maxUploadSize`       | 200 MB                | Max total bytes of files in a multipart body. Larger uploads get `413`.                                 |
-| `handlerTimeout`      | none                  | Max total ms per request, from when processing starts. Slower requests get `503` (`REQUEST_TIMEOUT`).   |
-| `headersTimeout`      | Node's (60 s)         | Max ms to receive request headers. Node `http`/`https` only.                                            |
-| `keepAliveTimeout`    | Node's (5 s)          | How long an idle keep-alive connection stays open. Node `http`/`https` only.                            |
-| `idleTimeout`         | runtime's             | Close a connection idle this many ms. Bun: rounded up to seconds, max 255.                              |
-| `requestId`           | `'uuid7'`             | `'uuid7'`, `'uuid'` (v4), `'counter'` or a function. See [Request ID](#request-context-and-request-id). |
-| `useHttp2`            | `false`               | Serve HTTP/2. See [HTTP/2](#http2).                                                                     |
-| `allowHttp1`          | `false`               | With `useHttp2`, also accept HTTP/1.1 clients. Node: HTTPS only.                                        |
-| `preferBun`           | `false`               | Use `Bun.serve`. See [Bun.serve](#bunserve).                                                            |
+| Option                | Default               | Description                                                                                                                        |
+| --------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `uploadPath`          | `os.tmpdir()/uploads` | Folder for uploaded files. It is not created for you. See [File uploads](#file-uploads).                                           |
+| `handleOptionsMethod` | `true`                | Answer `OPTIONS` for known paths with `204` and `Access-Control-Allow-Methods`.                                                    |
+| `maxBodySize`         | 10 MB                 | Max bytes of a non-multipart body. Larger bodies get `413`.                                                                        |
+| `maxUploadSize`       | 200 MB                | Max total bytes of files in a multipart body. Larger uploads get `413`.                                                            |
+| `handlerTimeout`      | none                  | Max total ms per request, from when processing starts. Slower requests get `503`. See [Limits and Timeouts](#limits-and-timeouts). |
+| `headersTimeout`      | Node's (60 s)         | Max ms to receive request headers. Node `http`/`https` only.                                                                       |
+| `keepAliveTimeout`    | Node's (5 s)          | How long an idle keep-alive connection stays open. Node `http`/`https` only.                                                       |
+| `idleTimeout`         | runtime's             | Close a connection idle this many ms. Bun: rounded up to seconds, max 255.                                                         |
+| `requestId`           | `'uuid7'`             | `'uuid7'`, `'uuid'` (v4), `'counter'` or a function. See [Request ID](#request-context-and-request-id).                            |
+| `useHttp2`            | `false`               | Serve HTTP/2. See [HTTP/2](#http2).                                                                                                |
+| `allowHttp1`          | `false`               | With `useHttp2`, also accept HTTP/1.1 clients. Node: HTTPS only.                                                                   |
+| `preferBun`           | `false`               | Use `Bun.serve`. See [Bun.serve](#bunserve).                                                                                       |
 
 ## Requests
 
 Handlers receive a Node `IncomingMessage` with these extra fields:
 
-| Field         | Content                                                               |
-| ------------- | --------------------------------------------------------------------- |
-| `req.params`  | Route parameters, URL-decoded                                         |
-| `req.query`   | Query string parsed with `qs` (nested objects and arrays supported)   |
-| `req.body`    | Parsed body (see below)                                               |
-| `req.rawBody` | The body as received, a `Buffer`. Not set for multipart.              |
-| `req.files`   | Uploaded files (multipart), as `formidable` files; needs `uploadPath` |
+| Field               | Content                                                                     |
+| ------------------- | --------------------------------------------------------------------------- |
+| `req.params`        | Route parameters, URL-decoded                                               |
+| `req.query`         | Query string parsed with `qs` (nested objects and arrays supported)         |
+| `req.body`          | Parsed body (see below)                                                     |
+| `req.rawBody`       | The body as received, a `Buffer`. Not set for multipart.                    |
+| `req.files`         | Uploaded files (multipart), as `formidable` files; needs `uploadPath`       |
+| `req.timeoutSignal` | `AbortSignal` that is aborted on a timeout. Only set with `handlerTimeout`. |
 
 The body is read for `POST`, `PUT`, `PATCH`, `DELETE` and `QUERY`. `req.body` depends on the `Content-Type`:
 
@@ -105,10 +106,20 @@ The body is read for `POST`, `PUT`, `PATCH`, `DELETE` and `QUERY`. `req.body` de
 
 ```typescript
 router.addRoute(['POST'], '/webhook', (req) => {
-  const signature = createHmac('sha256', secret).update(req.rawBody).digest('hex');
+  const signature = createHmac('sha256', secret).update(req.rawBody!).digest('hex');
   // compare with the signature header
 });
 ```
+
+### File uploads
+
+Uploaded files are written to `uploadPath` before the handler runs. If a file cannot be stored, the handler does not run and the error handler gets an `UploadWriteError`, which the default one answers with `500 Internal Server Error`. This happens when:
+
+- `uploadPath` is `undefined`,
+- the folder does not exist (it is not created for you, also not the default one),
+- the folder is read-only, or the write fails for another reason, such as a full disk.
+
+`err.cause` holds the file system error. Multipart forms without files are not affected.
 
 ## Responses
 
@@ -230,8 +241,19 @@ const server = new HttpServer({
 ```
 
 - A body larger than `maxBodySize` gets `413`. If `Content-Length` already says so, the body is not read at all.
-- `handlerTimeout` counts from when processing starts, so receiving the body, middlewares and the handler all count. It sends `503` but cannot stop your handler: it keeps running, and what it writes afterwards is dropped.
+- `handlerTimeout` counts from when processing starts, so receiving the body, middlewares and the handler all count. On a timeout, `req.timeoutSignal` is aborted first and then the `503` (`REQUEST_TIMEOUT`) is sent:
+  - Stopped by the server: the next middleware or handler does not start, a value returned late is not sent, and multipart files of an unfinished upload are deleted.
+  - Stopped by you: JavaScript cannot interrupt a function that is already running. Pass `req.timeoutSignal` to what it waits for, or call `req.timeoutSignal?.throwIfAborted()` between steps. Code that does neither keeps running, side effects included, and what it writes to the closed response is dropped.
 - With `preferBun`, `maxRequestBodySize` of `Bun.serve` is set to the larger of the two size limits, and `idleTimeout` is passed on. `headersTimeout` and `keepAliveTimeout` are ignored.
+
+```typescript
+router.addRoute(['GET'], '/report', async (req) => {
+  const r = await fetch('https://example.com/data', { signal: req.timeoutSignal }); // cancelled on a timeout
+  const data = await r.json();
+  req.timeoutSignal?.throwIfAborted(); // do not save after a timeout
+  return save(data);
+});
+```
 
 ## HTTPS
 

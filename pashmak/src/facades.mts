@@ -96,8 +96,8 @@ export const cli = createSingleton<Cli>(() => {
 });
 
 export const httpServer = createSingleton<HttpServer>(() => {
-  const uploadPath = config.get('file_upload_path');
-  const server = new HttpServer(uploadPath ? { uploadPath } : {});
+  // no default when the config is missing: uploading a file is then an UploadWriteError (500)
+  const server = new HttpServer({ uploadPath: config.get('file_upload_path') });
 
   server.setErrorHandler(handleHttpErrors);
   server.setRouter(router());

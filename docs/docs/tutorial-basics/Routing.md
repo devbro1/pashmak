@@ -153,7 +153,7 @@ async (req: Request, res: Response) => {
 };
 ```
 
-Uploaded files are stored in the folder set by `file_upload_path` in your config (`path.join(os.tmpdir(), 'uploads')` by default). The folder must exist. If `file_upload_path` is not set, a file upload fails with a 500 error.
+Uploaded files are stored in the folder set by `file_upload_path` in your config (`path.join(os.tmpdir(), 'uploads')` in new projects). The folder is not created for you. If `file_upload_path` is not set, or the folder does not exist or is read-only, a file upload fails with a 500 error and the handler does not run.
 
 ## Error Handling
 

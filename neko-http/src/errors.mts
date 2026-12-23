@@ -401,6 +401,18 @@ export class HttpNetworkAuthenticationRequiredError extends HttpError {
   }
 }
 
+/**
+ * An uploaded file could not be stored: `uploadPath` is not set, does not exist or is not writable, or
+ * the write failed (e.g. disk full). `cause` holds the file system error when there is one.
+ * Not an `HttpError`, so the client gets a generic 500 and does not see the path.
+ */
+export class UploadWriteError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'UploadWriteError';
+  }
+}
+
 export class BunNotAvailableError extends Error {
   constructor(message: string = 'Bun runtime is not available. Cannot use preferBun option when running on Node.js.') {
     super(message);

@@ -133,3 +133,16 @@ describe('Facade property accessors', () => {
     }).not.toThrow();
   });
 });
+
+describe('httpServer upload folder', () => {
+  test('has no default when file_upload_path is not configured', async () => {
+    const { httpServer } = await import('../src/facades.mjs');
+    expect((httpServer('no-upload-path') as any).options.uploadPath).toBeUndefined();
+  });
+
+  test('uses file_upload_path from the config', async () => {
+    const { httpServer } = await import('../src/facades.mjs');
+    config.load({ ...config.all(), file_upload_path: '/tmp/my-uploads' });
+    expect((httpServer('with-upload-path') as any).options.uploadPath).toBe('/tmp/my-uploads');
+  });
+});

@@ -717,7 +717,8 @@ interface Request {
   params?: Record<string, string>;
   query?: Record<string, any>;
   body?: any;
-  rawBody?: any;
+  rawBody?: Buffer;
+  timeoutSignal?: AbortSignal; // set by neko-http with `handlerTimeout`
   [key: string]: any;
 }
 
