@@ -13,16 +13,18 @@ All notable changes to Pashmak will be documented here.
 - neko-http: more TLS options in `enableHttps`; `allowHttp1` for HTTP/2.
 - All packages now require Node.js 26+ (`engines` in package.json); neko-http also supports Bun 1.4.5+. New projects from `create project` (non-Bun executors) get `engines.node >=26`.
 - neko-http: HTTP/2 with `preferBun` (`Bun.serve({ http2: true })`, experimental in Bun).
+- neko-http: `req.timeoutSignal`, an `AbortSignal` that is aborted when `handlerTimeout` is reached, before the 503 is sent. No further middleware or handler starts after that.
 
 ### Changed
 - neko-http: `getHttpHanlder()` renamed to `getHttpHandler()`; the old name is removed.
 - neko-http: bodies of any content type are accepted (`Buffer` for unknown types) instead of `415`; `DELETE` and `QUERY` bodies are parsed; `rawBody` is now the received bytes (`Buffer`); the deprecated `raw_body` alias is removed.
 - neko-http: `requestId` is now a UUID v7 string by default (was a number counter); custom generators must return a string.
 - neko-http: non-multipart bodies are limited to 10 MB by default.
-- neko-http: uploading a file with `uploadPath` set to `undefined` is a 500. Multipart forms without files still work.
+- neko-http: uploading a file that cannot be stored (`uploadPath` is `undefined`, missing or read-only, or the write fails) is an `UploadWriteError` (500); before, a missing folder could give a 200. Multipart forms without files still work.
 - neko-http: the request ID is set first, so error handlers can read it for body errors and timeouts; `handlerTimeout` counts the whole request, body included.
 - neko-http: server-side multipart failures are 500s through the error handler (only client errors are 400/413).
-- pashmak: `httpServer()` uses the `file_upload_path` config (default `path.join(os.tmpdir(), 'uploads')`) as the upload folder.
+- pashmak: `httpServer()` uses the `file_upload_path` config as the upload folder. Without it, uploading a file is a 500.
+- neko-router: `Request.rawBody` is typed `Buffer` (was `any`).
 
 ### Fixed
 - neko-http: malformed bodies return `400` instead of hanging; errors after the response started no longer crash; piped/returned streams are no longer cut off; constructor options keep unset defaults.

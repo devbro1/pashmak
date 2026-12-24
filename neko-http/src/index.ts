@@ -1,4 +1,6 @@
 import { randomUUID, randomUUIDv7 } from 'node:crypto';
+import type { EventEmitter } from 'node:events';
+import { rm, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createSecureServer as createHttp2SecureServer, createServer as createHttp2Server } from 'node:http2';
 import { createServer as createServerSecured } from 'node:https';
@@ -19,6 +21,7 @@ import {
   HttpNotFoundError,
   HttpPayloadTooLargeError,
   HttpServiceUnavailableError,
+  UploadWriteError,
 } from './errors.mjs';
 
 export * from './errors.mjs';
@@ -59,7 +62,7 @@ export type ErrorHandler = (err: Error, req: IncomingMessage, res: ServerRespons
 
 /** Options for `new HttpServer(options)`. Omitted options keep their defaults. */
 export type HttpServerOptions = {
-  /** Folder for multipart file uploads. Default `<os.tmpdir()>/uploads`. If unset, uploading a file is a server error (500). */
+  /** Folder for multipart file uploads. Default `<os.tmpdir()>/uploads`. It is not created for you: if it is unset, missing or not writable, uploading a file is an `UploadWriteError` (500). */
   uploadPath?: string;
   /** Answer `OPTIONS` requests for known paths automatically. Default `true`. */
   handleOptionsMethod?: boolean;
@@ -71,7 +74,7 @@ export type HttpServerOptions = {
   maxBodySize?: number;
   /** Max total size in bytes of the files in a multipart body. Default 200 MB. Larger uploads get 413. */
   maxUploadSize?: number;
-  /** Max total time in ms for a request, from when processing starts (body parsing, middlewares, handler). Default none. Slower requests get 503. */
+  /** Max total time in ms for a request, from when processing starts (body parsing, middlewares, handler). Default none. Slower requests get 503, after `req.timeoutSignal` is aborted. */
   handlerTimeout?: number;
   /** Max time in ms to receive the request headers (Node `http`/`https` only). Default Node's (60 s). */
   headersTimeout?: number;
@@ -179,11 +182,38 @@ export class HttpServer {
     return Buffer.concat(chunks);
   }
 
+  private uploadWriteError(cause: unknown): UploadWriteError {
+    return new UploadWriteError(
+      `cannot write uploaded file to "${this.options.uploadPath}". make sure the folder exists and is writable.`,
+      { cause }
+    );
+  }
+
+  /**
+   * Checks that every uploaded file is on disk in full. formidable can report success before a failed
+   * write is known, so its result alone is not enough.
+   * @throws UploadWriteError when a file is missing or incomplete; the other files are deleted
+   */
+  private async checkUploads(files: { filepath: string; size: number }[], writeError: Error | undefined) {
+    try {
+      for (const file of files) {
+        const { size } = await stat(file.filepath);
+        if (size !== file.size) {
+          throw new Error(`"${file.filepath}" has ${size} of ${file.size} bytes`);
+        }
+      }
+    } catch (err) {
+      await Promise.allSettled(files.map((file) => rm(file.filepath, { force: true })));
+      throw this.uploadWriteError(writeError ?? err);
+    }
+  }
+
   /**
    * Parses the query string and, for POST/PUT/PATCH/DELETE/QUERY, the body.
    * Sets `req.body` (object for JSON/form, string for `text/*`, Buffer otherwise), `req.rawBody` (Buffer;
    * undefined for multipart and bodyless methods) and `req.files` (multipart).
-   * @throws HttpBadRequestError on a malformed body, HttpPayloadTooLargeError when over a size limit
+   * @throws HttpBadRequestError on a malformed body, HttpPayloadTooLargeError when over a size limit,
+   * UploadWriteError when an uploaded file cannot be stored
    */
   async preprocessRequest(req: Request): Promise<Request> {
     req.query = qs.parse(req.url?.split('?')[1] || '', {
@@ -216,11 +246,28 @@ export class HttpServer {
           return !!uploadPath;
         },
       });
+      const uploads: { filepath: string; size: number }[] = [];
+      let writeError: Error | undefined;
+      form.on('fileBegin', (_name, file) => {
+        uploads.push(file);
+        (file as unknown as EventEmitter).on('error', (err: Error) => {
+          writeError ??= err;
+        });
+      });
+      // on a timeout, stop storing files and delete the ones already written
+      req.timeoutSignal?.addEventListener('abort', () => (form as any)._error(req.timeoutSignal?.reason), {
+        once: true,
+      });
       let fields: formidable.Fields;
       let files: formidable.Files;
       try {
         [fields, files] = await form.parse(req);
       } catch (err: any) {
+        // formidable stops reading on an error; drain the rest so the connection does not stall
+        req.resume();
+        if (writeError) {
+          throw this.uploadWriteError(writeError);
+        }
         // formidable marks client errors with httpCode 4xx; anything else is a server error (500)
         if (err?.httpCode === 413) {
           throw new HttpPayloadTooLargeError();
@@ -231,8 +278,9 @@ export class HttpServer {
         throw err;
       }
       if (fileWithoutUploadPath) {
-        throw new Error('http upload folder is not set. cannot handle file upload without it.');
+        throw new UploadWriteError('http upload folder is not set. cannot handle file upload without it.');
       }
+      await this.checkUploads(uploads, writeError);
       req.body = firstValues(form, fields);
       req.files = firstValues(form, files);
       return req;
@@ -317,16 +365,31 @@ export class HttpServer {
     }
   }
 
-  private withTimeout(work: Promise<unknown>): Promise<unknown> {
+  /**
+   * Processes the request, for at most `handlerTimeout` ms. On a timeout, `req.timeoutSignal` is aborted
+   * first (no further middleware or handler starts, and code that uses the signal stops), then the
+   * returned promise rejects with the 503.
+   */
+  private processWithTimeout(req: IncomingMessage, res: ServerResponse): Promise<unknown> {
     const ms = this.options.handlerTimeout;
     if (!ms) {
-      return work;
+      return this.processRequest(req, res);
     }
+    const controller = new AbortController();
+    (req as Request).timeoutSignal = controller.signal;
+    const work = this.processRequest(req, res);
     // after a timeout the response is already sent, so a later failure has nowhere to go
     work.catch(() => {});
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new HttpServiceUnavailableError('Request timed out', 'REQUEST_TIMEOUT')), ms);
+      timer = setTimeout(() => {
+        const error = new HttpServiceUnavailableError('Request timed out', 'REQUEST_TIMEOUT');
+        // code that ignores the signal may still write to the ended response; without a listener that
+        // 'error' event would crash the process
+        res.on?.('error', () => {});
+        controller.abort(error);
+        reject(error);
+      }, ms);
     });
     return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
   }
@@ -360,7 +423,7 @@ export class HttpServer {
         ctx().set('requestId', this.generateRequestId(req, res));
         ctx().set('request', req);
         ctx().set('response', res);
-        await this.withTimeout(this.processRequest(req, res));
+        await this.processWithTimeout(req, res);
       } catch (err) {
         await this.handleError(err as Error, req, res);
       } finally {

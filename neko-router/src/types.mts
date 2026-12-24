@@ -6,7 +6,13 @@ export type Request = IncomingMessage & {
   method: HttpMethod;
   headers?: Record<string, string>;
   body?: any;
-  rawBody?: any;
+  /** The body as received. Undefined for multipart bodies and methods without a body. */
+  rawBody?: Buffer;
+  /**
+   * Set by neko-http when `handlerTimeout` is used; aborted when the request times out, before the 503 is sent.
+   * Pass it to `fetch`, timers, etc. so the work stops too. `reason` is the 503 error.
+   */
+  timeoutSignal?: AbortSignal;
   files?: any;
   query?: Record<string, string>;
 };

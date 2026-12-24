@@ -1,12 +1,12 @@
-import { mkdirSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { ctx } from '@devbro/neko-context';
 import { type Request, type Response, Router } from '@devbro/neko-router';
 import supertest from 'supertest';
-import { describe, expect, test } from 'vitest';
-import { HttpError, HttpServer } from '../../src';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { HttpError, HttpServer, UploadWriteError } from '../../src';
 import { BunServerResponse } from '../../src/bun.mjs';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -129,6 +129,207 @@ describe('request body', () => {
     );
     const r = await s.post('/up').attach('file', Buffer.from('hi'), 'f.txt');
     expect(r.body.path.startsWith(join(UPLOADS, '/'))).toBe(true);
+  });
+});
+
+describe('uploads that cannot be stored', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'neko-http-'));
+  });
+  afterEach(() => {
+    chmodSync(dir, 0o755);
+    rmSync(dir, { recursive: true });
+  });
+
+  /** Uploads to `uploadPath` and returns the status, the errors seen and whether the handler ran. */
+  const upload = async (uploadPath: string | undefined, content: Buffer) => {
+    const errors: Error[] = [];
+    let handled = false;
+    const { s, server } = serverWith(
+      (router) =>
+        router.addRoute(['POST'], '/up', () => {
+          handled = true;
+          return 'ok';
+        }),
+      { uploadPath }
+    );
+    server.setErrorHandler(async (err, req, res) => {
+      errors.push(err);
+      res.statusCode = 500;
+    });
+    const r = await s.post('/up').attach('file', content, 'f.bin');
+    return { status: r.status, errors, handled };
+  };
+
+  const sizes = [
+    ['small', 2],
+    ['large', 5 * 1024 * 1024],
+  ] as const;
+
+  test.each(sizes)('missing folder is an UploadWriteError (%s file)', async (_name, size) => {
+    const { status, errors, handled } = await upload(join(dir, 'missing'), Buffer.alloc(size, 'x'));
+    expect(status).toBe(500);
+    expect(handled).toBe(false);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(UploadWriteError);
+    expect((errors[0].cause as NodeJS.ErrnoException).code).toBe('ENOENT');
+  });
+
+  // root ignores folder permissions
+  test.skipIf(process.getuid?.() === 0).each(sizes)(
+    'read-only folder is an UploadWriteError (%s file)',
+    async (_name, size) => {
+      chmodSync(dir, 0o555);
+      const { status, errors, handled } = await upload(dir, Buffer.alloc(size, 'x'));
+      expect(status).toBe(500);
+      expect(handled).toBe(false);
+      expect(errors[0]).toBeInstanceOf(UploadWriteError);
+    }
+  );
+
+  test('a path that is not a folder is an UploadWriteError', async () => {
+    writeFileSync(join(dir, 'file'), '');
+    const { status, errors } = await upload(join(dir, 'file'), Buffer.from('hi'));
+    expect(status).toBe(500);
+    expect(errors[0]).toBeInstanceOf(UploadWriteError);
+  });
+
+  test('no uploadPath is an UploadWriteError', async () => {
+    const { errors } = await upload(undefined, Buffer.from('hi'));
+    expect(errors[0]).toBeInstanceOf(UploadWriteError);
+  });
+
+  test('writable folder works for a large file', async () => {
+    const { status, errors, handled } = await upload(dir, Buffer.alloc(5 * 1024 * 1024, 'x'));
+    expect(errors).toEqual([]);
+    expect(status).toBe(200);
+    expect(handled).toBe(true);
+  });
+
+  test('a timeout during an upload deletes the partial file', async () => {
+    const { server } = serverWith(echo, { uploadPath: dir, handlerTimeout: 100 });
+    const node = await server.listen(0, () => {});
+    let filesBeforeTimeout = 0;
+    try {
+      const body = new ReadableStream({
+        async start(c) {
+          const head =
+            '--b\r\nContent-Disposition: form-data; name="f"; filename="f.bin"\r\nContent-Type: application/octet-stream\r\n\r\n';
+          c.enqueue(new TextEncoder().encode(`${head}${'x'.repeat(1000)}`));
+          await sleep(50);
+          filesBeforeTimeout = readdirSync(dir).length;
+          await sleep(200);
+          c.enqueue(new TextEncoder().encode('\r\n--b--\r\n'));
+          c.close();
+        },
+      });
+      const r = await fetch(`http://localhost:${node.address().port}/echo`, {
+        method: 'POST',
+        body,
+        duplex: 'half',
+        headers: { 'Content-Type': 'multipart/form-data; boundary=b' },
+      } as RequestInit);
+      expect(r.status).toBe(503);
+      await sleep(50);
+      expect(filesBeforeTimeout).toBe(1);
+      expect(readdirSync(dir)).toEqual([]);
+    } finally {
+      node.closeAllConnections();
+      node.close();
+    }
+  });
+});
+
+describe('handlerTimeout stops the request', () => {
+  test('timeoutSignal is aborted before the 503 is sent', async () => {
+    const events: string[] = [];
+    const { s, server } = serverWith(
+      (router) =>
+        router.addRoute(['GET'], '/slow', (req: Request) => {
+          return new Promise((_, reject) => {
+            req.timeoutSignal?.addEventListener('abort', () => {
+              events.push('stopped');
+              reject(req.timeoutSignal?.reason);
+            });
+          });
+        }),
+      { handlerTimeout: 30 }
+    );
+    server.setErrorHandler(async (err, req, res) => {
+      events.push((err as HttpError).code);
+      res.statusCode = 503;
+    });
+    const r = await s.get('/slow');
+    expect(r.status).toBe(503);
+    expect(events).toEqual(['stopped', 'REQUEST_TIMEOUT']);
+  });
+
+  test('the handler does not start after a middleware timed out', async () => {
+    let handled = false;
+    const { s } = serverWith(
+      (router) =>
+        router
+          .addRoute(['GET'], '/slow', () => {
+            handled = true;
+          })
+          .addMiddleware(async (req: Request, res: Response, next: () => Promise<void>) => {
+            await sleep(60);
+            await next();
+          }),
+      { handlerTimeout: 20 }
+    );
+    expect((await s.get('/slow')).status).toBe(503);
+    await sleep(80);
+    expect(handled).toBe(false);
+  });
+
+  test('a handler that ignores the signal and writes late does not crash the process', async () => {
+    let lateWrite = false;
+    const uncaught: unknown[] = [];
+    const onUncaught = (e: unknown) => uncaught.push(e);
+    process.on('uncaughtException', onUncaught);
+    try {
+      const { s } = serverWith(
+        (router) =>
+          router.addRoute(['GET'], '/slow', async (req: Request, res: Response) => {
+            await new Promise<void>((resolve) => {
+              const end = res.end.bind(res) as any;
+              // write right after the 503 ended the response, before it closes
+              (res as any).end = (...args: unknown[]) => {
+                const rc = end(...args);
+                resolve();
+                return rc;
+              };
+            });
+            lateWrite = true;
+            res.write('late');
+          }),
+        { handlerTimeout: 20 }
+      );
+      const r = await s.get('/slow');
+      expect(r.status).toBe(503);
+      expect(r.text).not.toContain('late');
+      await sleep(50);
+      expect(lateWrite).toBe(true);
+      expect(uncaught).toEqual([]);
+    } finally {
+      process.off('uncaughtException', onUncaught);
+    }
+  });
+
+  test('timeoutSignal is not aborted when the request is in time, and not set without handlerTimeout', async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    const setup = (router: Router) =>
+      router.addRoute(['GET'], '/fast', (req: Request) => {
+        signals.push(req.timeoutSignal);
+        return 'ok';
+      });
+    await serverWith(setup, { handlerTimeout: 30 }).s.get('/fast');
+    await serverWith(setup).s.get('/fast');
+    await sleep(60);
+    expect(signals[0]?.aborted).toBe(false);
+    expect(signals[1]).toBeUndefined();
   });
 });
 
