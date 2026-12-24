@@ -14,6 +14,8 @@ All notable changes to Pashmak will be documented here.
 - All packages now require Node.js 26+ (`engines` in package.json); neko-http also supports Bun 1.4.5+. New projects from `create project` (non-Bun executors) get `engines.node >=26`.
 - neko-http: HTTP/2 with `preferBun` (`Bun.serve({ http2: true })`, experimental in Bun).
 - neko-http: `req.timeoutSignal`, an `AbortSignal` that is aborted when `handlerTimeout` is reached, before the 503 is sent. No further middleware or handler starts after that.
+- neko-logger: an `Error` can be logged directly (`logger.error(err)`) or as the details (`logger.error('failed', err)`).
+- docs: [Monitoring](./going-deeper/monitoring.md), how to use New Relic and Datadog.
 
 ### Changed
 - neko-http: `getHttpHanlder()` renamed to `getHttpHandler()`; the old name is removed.
@@ -27,6 +29,9 @@ All notable changes to Pashmak will be documented here.
 - neko-router: `Request.rawBody` is typed `Buffer` (was `any`).
 
 ### Fixed
+- neko-logger: `logger.error(err)` and `{ error: err }` no longer lose the message and stack of the error.
+- neko-logger: `transport.targets` no longer throws `option.transport.targets do not allow custom level formatters`.
+- pashmak: `logger()` calls the `extrasFunction` from the config; before, it was ignored. It runs after the `requestId` is added.
 - neko-http: malformed bodies return `400` instead of hanging; errors after the response started no longer crash; piped/returned streams are no longer cut off; constructor options keep unset defaults.
 - neko-http (Bun): `listen()` calls its callback; `res` emits `finish`/`close`, sets `headersSent`, streams; `req.socket` has the client address.
 - neko-router: `QUERY` added to `HttpMethod`.
