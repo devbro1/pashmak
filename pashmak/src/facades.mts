@@ -109,9 +109,10 @@ export const logger = wrapSingletonWithAccessors(
   createSingleton<Logger>((label) => {
     const logger_config: any = config.get(['loggers', label].join('.'));
     const rc = new Logger(logger_config);
+    const extrasFunction = logger_config?.extrasFunction;
     rc.setExtrasFunction((message: any) => {
       message.requestId = ctxSafe()?.get('requestId') || 'N/A';
-      return message;
+      return extrasFunction ? extrasFunction(message) : message;
     });
 
     return rc;

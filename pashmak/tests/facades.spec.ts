@@ -2,6 +2,8 @@ import { config } from '@devbro/neko-config';
 import path from 'path';
 import { beforeAll, describe, expect, test } from 'vitest';
 
+const extrasLines: any[] = [];
+
 // Configure storage for testing
 beforeAll(() => {
   config.load({
@@ -28,6 +30,11 @@ beforeAll(() => {
     loggers: {
       default: {
         level: 'info',
+      },
+      extras: {
+        level: 'info',
+        stream: { write: (line: string) => void extrasLines.push(JSON.parse(line)) },
+        extrasFunction: (message: any) => ({ ...message, team: 'payments' }),
       },
     },
   });
@@ -105,6 +112,15 @@ describe('Facade property accessors', () => {
     expect(() => {
       logger().info({ msg: 'test message' });
     }).not.toThrow();
+  });
+
+  test('logger should call the extrasFunction from the config and keep the requestId', async () => {
+    const { logger } = await import('../src/facades.mjs');
+
+    logger('extras').info('hello');
+
+    expect(extrasLines).toHaveLength(1);
+    expect(extrasLines[0]).toMatchObject({ msg: 'hello', team: 'payments', requestId: 'N/A' });
   });
 
   test('scheduler should support direct method calls', async () => {

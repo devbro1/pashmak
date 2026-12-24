@@ -9,7 +9,7 @@ Pashmak provides a simplified logging system built on top of Pino, allowing you 
 ## Configuration
 
 ```ts
-// app/config/logger.ts
+// src/config/loggers.ts
 import { ctxSafe } from "@devbro/pashmak/context";
 
 export default {
@@ -54,32 +54,26 @@ logger().error({ msg: "Database connection failed", err: error });
 
 // Alternative syntax
 logger().info("my message", { err: error, context: "authentication" });
+
+// An error alone works too: its message becomes the msg
+logger().error(error);
 ```
+
+Log errors as `err`, so that their type, message and stack are kept.
 
 ## Multiple Loggers
 
-Currently there is no built-in way to define multiple loggers with different providers. To achieve this, you can define multiple pino configurations and use them as needed.
+You can define more than one logger, each with its own options:
 
 ```ts
-// config/logger.ts
-import { ctxSafe } from '@devbro/pashmak/context';
-
+// src/config/loggers.ts
 export default {
   default: {
-    level: 'error',
-    extrasFunction: (message: any) => {
-      let requestId = ctxSafe()?.get('requestId');
-      requestId && (message.requestId = requestId);
-      return message;
-    },
+    level: "error",
   },
   soc2logs: {
-    level: 'info',
-    extrasFunction: (message: any) => {
-      let requestId = ctxSafe()?.get('requestId');
-      message.extra_details = ???;
-      return message;
-    },
+    level: "info",
+    extrasFunction: (message: any) => ({ ...message, audit: true }),
   },
 };
 ```
@@ -89,24 +83,50 @@ Then use them in your code:
 ```ts
 import { logger } from "@devbro/pashmak/facades";
 
-logger().info("Standard log");
-logger("soc2logs").error("Error log");
+logger().error("Standard log");
+logger("soc2logs").info("Audit log");
 ```
 
-## extrasFunction
+## Multiple Destinations
 
-Sometimes you want to globally add details to all your LogMessages. to do this pass option
-extraFunctions in your config:
+Logs go to stdout. To write one logger to several places, use Pino's `transport.targets`:
 
 ```ts
-import { ctxSafe } from "@devbro/pashmak/helper";
-import { LogMessage } from "@devbro/pashmak/logger";
-
+// src/config/loggers.ts
 export default {
-  extrasFunction: (message: LogMessage) => {
-    let requestId = ctxSafe()?.get("requestId");
-    requestId && (message.requestId = requestId);
-    return message;
+  default: {
+    level: "info",
+    transport: {
+      targets: [
+        { target: "pino/file", options: { destination: 1 } }, // 1 is stdout
+        { target: "pino/file", level: "error", options: { destination: "/var/log/error.log" } },
+      ],
+    },
   },
 };
 ```
+
+A target without a `level` gets everything that the logger writes.
+
+## extrasFunction
+
+Sometimes you want to add details to all your log messages. To do this, set `extrasFunction` in the
+config of the logger. It must return the message to log:
+
+```ts
+// src/config/loggers.ts
+import type { LogMessage } from "@devbro/pashmak/logger";
+
+export default {
+  default: {
+    level: "info",
+    extrasFunction: (message: LogMessage) => ({ ...message, region: process.env.REGION }),
+  },
+};
+```
+
+`logger()` always adds the `requestId` of the current request (`N/A` outside of a request) before it calls your function.
+
+## New Relic and Datadog
+
+See [Monitoring](./monitoring.md).
