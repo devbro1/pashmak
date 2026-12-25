@@ -137,8 +137,8 @@ npm run generate apidocs from-all --config pen_testers.api_docs
 Pashmak creates api docs by merging multiple json files into a single api doc file. As a result you can
 have each portion of the doc created separately.
 
-- Use base api doc to start. it is the fastest way to start with documentations
+- Use base api doc to start. it is the fastest way to start with documentation
 - Keep different portions of api docs based on how they need to be generated. Examples can be generated independently so have those parts in different parts.
 - Opt for statically created api-docs. This way you can control what your end users see and not disclose endpoints that are not meant for external users.
-- Use tests to create your examples. This is beneficials to save time in managing api-docs and give actual examples that work!
+- Use tests to create your examples. This is beneficial to save time in managing api-docs and give actual examples that work!
 - Add CI pipelines to run `generate apidocs from-all` and commit updated api docs.

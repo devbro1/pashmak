@@ -27,6 +27,11 @@ All notable changes to Pashmak will be documented here.
 - neko-http: server-side multipart failures are 500s through the error handler (only client errors are 400/413).
 - pashmak: `httpServer()` uses the `file_upload_path` config as the upload folder. Without it, uploading a file is a 500.
 - neko-router: `Request.rawBody` is typed `Buffer` (was `any`).
+- Misspelled public names are renamed; the old names are removed:
+  - neko-orm: `BaseModel.findorFail()` is now `findOrFail()`, and the type `assocationOptions` is now `AssociationOptions`.
+  - neko-helper: `EventEmittor` and `EventEmittorBase` are now `EventEmitter` and `EventEmitterBase`.
+  - neko-router: `Route.callHanlder()` is now `callHandler()`.
+  - neko-sql: `Blueprint.drop_coumns` is now `dropColumns`, and the column type `'timestampz'` is now `'timestamptz'`.
 
 ### Fixed
 - neko-logger: `logger.error(err)` and `{ error: err }` no longer lose the message and stack of the error.
@@ -42,4 +47,4 @@ All notable changes to Pashmak will be documented here.
 ### Added
 - neko-cache: Added getLock
 - neko-scheduler: Added Atomic locks for scheduled jobs
-- pashmak: added scheduler().setAtomicHandler() to use cache for locking.
+- pashmak: added scheduler().setAtomicLockHandler() to use cache for locking.

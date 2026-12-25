@@ -147,7 +147,7 @@ export class CompiledRoute {
       // the request timed out: do not start the next middleware or the handler
       req.timeoutSignal?.throwIfAborted();
       if (index >= middlewares.length) {
-        const controllerRc = await me.route.callHanlder(req, res);
+        const controllerRc = await me.route.callHandler(req, res);
         if (req.timeoutSignal?.aborted) {
           // too late to send the result
           if (controllerRc instanceof Readable) {

@@ -141,7 +141,7 @@ scheduler().call(handler).setCronTime("* * * * *").atomic("lock_for_jobs", 5);
 ```
 
 atomic locking requires that you either set a name for the job or use a lock name. It is possible that multiple jobs
-use the same lock name. It will result only one job to run among jobs sharing the same lock name.
+use the same lock name. It will result in only one job running among jobs sharing the same lock name.
 
 Atomic locks must expire eventually, otherwise crons may get stuck. Default value is set to 30 seconds. If you need to modify this value you must pass a second parameter for this.
 
@@ -163,7 +163,7 @@ scheduler().setContextWrapper((fn) => {
 ## Complete Example
 
 ```ts
-// src/schedulers.ts
+// src/schedules.ts
 import { scheduler } from "@devbro/pashmak/facades";
 import { logger } from "@devbro/pashmak/facades";
 import { User } from "./app/models/User";

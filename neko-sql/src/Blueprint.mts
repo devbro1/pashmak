@@ -68,7 +68,7 @@ export class ForeignKeyConstraint {
 export class Blueprint {
   tableName: string = '';
   columns: Column[] = [];
-  drop_coumns: string[] = [];
+  dropColumns: string[] = [];
   foreignKeys: ForeignKeyConstraint[] = [];
   indexes: IndexConstraint[] = [];
   existingTable: boolean = false;
@@ -148,8 +148,8 @@ export class Blueprint {
   }
 
   timestamps() {
-    this.columns.push(new Column('created_at', 'timestampz').default(new Expression('CURRENT_TIMESTAMP')));
-    this.columns.push(new Column('updated_at', 'timestampz').default(new Expression('CURRENT_TIMESTAMP')));
+    this.columns.push(new Column('created_at', 'timestamptz').default(new Expression('CURRENT_TIMESTAMP')));
+    this.columns.push(new Column('updated_at', 'timestamptz').default(new Expression('CURRENT_TIMESTAMP')));
   }
 
   uuid(columnName: string) {
@@ -172,7 +172,7 @@ export class Blueprint {
   }
 
   timestampTz(columnName: string) {
-    const rc = new Column(columnName, 'timestampz');
+    const rc = new Column(columnName, 'timestamptz');
     this.columns.push(rc);
     return rc;
   }
@@ -196,7 +196,7 @@ export class Blueprint {
   }
 
   dropColumn(columnName: string) {
-    this.drop_coumns.push(columnName);
+    this.dropColumns.push(columnName);
   }
 
   index(columns: string | string[], indexName?: string) {

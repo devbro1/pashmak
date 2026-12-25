@@ -5,7 +5,7 @@ import supertest from "supertest";
 import { httpServer } from "@devbro/pashmak/facades";
 
 describe("basic tests", () => {
-  test("funcational controller", async () => {
+  test("functional controller", async () => {
     const server = httpServer();
 
     const s = supertest(server.getHttpHandler());

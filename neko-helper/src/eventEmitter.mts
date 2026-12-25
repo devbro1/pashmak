@@ -1,10 +1,10 @@
-export interface EventEmittor<T extends string[]> {
+export interface EventEmitter<T extends string[]> {
   on(event: T[number], listener: (...args: any[]) => void): this;
   off(event: T[number], listener: (...args: any[]) => void): this;
   emit(event: T[number], ...args: any[]): Promise<boolean>;
 }
 
-export class EventManager<T extends string[]> implements EventEmittor<T> {
+export class EventManager<T extends string[]> implements EventEmitter<T> {
   private listeners: { [K in T[number]]?: Array<(...args: any[]) => void> } = {};
 
   on(event: T[number], listener: (...args: any[]) => void): this {
@@ -33,7 +33,7 @@ export class EventManager<T extends string[]> implements EventEmittor<T> {
   }
 }
 
-export class EventEmittorBase<T extends string[]> implements EventEmittor<T> {
+export class EventEmitterBase<T extends string[]> implements EventEmitter<T> {
   protected event_manager = new EventManager<T>();
 
   on(event: T[number], listener: (...args: any[]) => void): this {

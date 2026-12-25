@@ -205,7 +205,7 @@ httpServer().setErrorHandler(async (err: Error, req: any, res: any) => {
 
 ## Nesting Routers
 
-There will be situations where we need to simplify your routers using prefix or having
+There will be situations where you need to simplify your routers using prefix or having
 middlewares that are applied to subset of routes. The simple solution is to create a new
 router and use addRouter to add it to main router.
 
@@ -238,7 +238,7 @@ router().addRouter("", authnedRouter); // prefix can be empty string
 ### Handling null/undefined in response
 
 When returning a json response, `undefined` is not considered a valid value.
-As a work around, all values of `undefined` will be converted to `null` during
+As a workaround, all values of `undefined` will be converted to `null` during
 response.
 
 ## Route Checks

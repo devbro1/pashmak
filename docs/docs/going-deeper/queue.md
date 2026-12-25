@@ -4,7 +4,7 @@ sidebar_position: 8
 
 # Queue and Messaging
 
-The concept of the queue is to allow messages to be sent using connections an queue.
+The concept of the queue is to allow messages to be sent using connections and queues.
 
 ## connection vs queue
 
@@ -27,7 +27,7 @@ export default {
 
 ## How messaging works
 
-unlike traditional approaches where you send string. Pashmak Queue works with objects:
+unlike traditional approaches where you send strings, Pashmak Queue works with objects:
 
 ```ts
 import { queue } from '@devbro/pashmak/facades';

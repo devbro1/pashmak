@@ -8,7 +8,7 @@ if [ "$BRANCH_NAME" = "HEAD" ] || [ "$commit_source" = "merge" ]; then
   exit 0
 fi
 
-# Validate commit message format (VemSer standard)
+# Validate commit message format (Conventional Commits)
 if ! echo "$COMMIT_MESSAGE" | head -1 | grep -qE "^(feat|fix|chore|docs|test|style|refactor|perf|build|ci|revert)(\(.+?\))?: .{1,}$"; then
     echo "Aborting commit. Your commit message is invalid."
     echo "Valid tags: feat|fix|chore|docs|test|style|refactor|perf|build|ci|revert"

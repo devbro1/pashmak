@@ -50,7 +50,7 @@ import { ctxSafe } from "@devbro/pashmak/context";
 const myVar = ctxSafe().get("maybe_missing_key");
 ```
 
-## Testing in a contexualized env
+## Testing in a contextualized env
 
 Tests do not run in a contextualized environment by default. During testing you may want to have your own contextualized test or mini process.
 
@@ -76,6 +76,6 @@ If you ever get an error that `Context has not started` it means you are trying 
 
 Http requests are automatically contextualized by Pashmak. Available contexts in http requests:
 
-- request: incmoming http request object
+- request: incoming http request object
 - response: outgoing http response object
 - requestId: unique identifier for the request

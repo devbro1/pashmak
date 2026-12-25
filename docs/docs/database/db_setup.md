@@ -55,7 +55,7 @@ export const $test = {
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-To initially setup your database and run migrations:
+To initially set up your database and run migrations:
 
 <Tabs groupId="package-manager">
   <TabItem value="npm" label="npm" default>
@@ -83,7 +83,7 @@ To initially setup your database and run migrations:
 
 ## Eager vs Lazy Connection
 
-Eager logic is where we do something ahead of when it is needed. For example database connection is opened at the beginning request processing to be ready for any database query that will be made. It is beneficial to improve performance at the risk of allocating resources that may not be used.
+Eager logic is where we do something ahead of when it is needed. For example database connection is opened at the beginning of request processing to be ready for any database query that will be made. It is beneficial to improve performance at the risk of allocating resources that may not be used.
 
 Pashmak takes the route of lazy logic when it comes to database. Connection to database is not established until the first query needs to run. If your request results in no query execution, no connection to database will be made. This is mainly useful to save resources and gives you opportunity to end a request if there are issues with the request such as bad authentication or invalid body.
 

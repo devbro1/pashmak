@@ -101,7 +101,7 @@ export class Route {
   }
 
   /**
-   * to evaluadate if request is a match for this route
+   * to evaluate if request is a match for this route
    * @param request http request
    * @returns return true if route is a match for this request
    */
@@ -161,7 +161,7 @@ export class Route {
    * Matching runs on the encoded path (so `%2F` stays inside one parameter);
    * each matched parameter is then URL-decoded.
    * @param request the request to match
-   * @returns object cotaining details of match including matched (decoded) params
+   * @returns object containing details of match including matched (decoded) params
    * @throws RouteParamDecodeError when a parameter is not valid percent-encoding
    */
   match(request: Request) {
@@ -205,7 +205,7 @@ export class Route {
     return [...this.checks];
   }
 
-  callHanlder(request: Request, response: Response) {
+  callHandler(request: Request, response: Response) {
     return this.handler(request, response);
   }
 }

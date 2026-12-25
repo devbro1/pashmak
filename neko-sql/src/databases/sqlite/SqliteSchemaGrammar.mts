@@ -18,7 +18,7 @@ export class SqliteSchemaGrammar extends SchemaGrammar {
       rc.push('text');
     } else if (column.properties.type === 'timestamp') {
       rc.push('timestamp');
-    } else if (column.properties.type === 'timestampz') {
+    } else if (column.properties.type === 'timestamptz') {
       rc.push('timestamp with time zone');
     } else if (column.properties.type === 'serial') {
       rc.push('INTEGER');

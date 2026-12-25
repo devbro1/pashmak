@@ -39,7 +39,7 @@ const FeatureList: FeatureItem[] = [
       <>
         Pashmak aims to provide a minimal set of dependencies, allowing you to
         build your application without unnecessary bloat. It uses only essential
-        neko libraries ensuring a efficient framework.
+        neko libraries ensuring an efficient framework.
       </>
     ),
   },
