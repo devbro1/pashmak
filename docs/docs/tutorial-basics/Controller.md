@@ -218,7 +218,7 @@ async (req: Request, res: Response) => {
 };
 ```
 
-If do so, make sure to call `res.writeHead()` to set the status code and headers before writing the response body.
+If you do so, make sure to call `res.writeHead()` to set the status code and headers before writing the response body.
 When writing response directly, it is highly recommended to use `res.write()` instead of `res.end()` to allow middlewares and error handling to function properly.
 
 ## Decorators

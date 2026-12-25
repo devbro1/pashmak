@@ -2,6 +2,8 @@ import { config } from '@devbro/neko-config';
 import path from 'path';
 import { beforeAll, describe, expect, test } from 'vitest';
 
+const extrasLines: any[] = [];
+
 // Configure storage for testing
 beforeAll(() => {
   config.load({
@@ -28,6 +30,11 @@ beforeAll(() => {
     loggers: {
       default: {
         level: 'info',
+      },
+      extras: {
+        level: 'info',
+        stream: { write: (line: string) => void extrasLines.push(JSON.parse(line)) },
+        extrasFunction: (message: any) => ({ ...message, team: 'payments' }),
       },
     },
   });
@@ -107,6 +114,15 @@ describe('Facade property accessors', () => {
     }).not.toThrow();
   });
 
+  test('logger should call the extrasFunction from the config and keep the requestId', async () => {
+    const { logger } = await import('../src/facades.mjs');
+
+    logger('extras').info('hello');
+
+    expect(extrasLines).toHaveLength(1);
+    expect(extrasLines[0]).toMatchObject({ msg: 'hello', team: 'payments', requestId: 'N/A' });
+  });
+
   test('scheduler should support direct method calls', async () => {
     const { scheduler } = await import('../src/facades.mjs');
 
@@ -131,5 +147,18 @@ describe('Facade property accessors', () => {
       // Just verify we got something back
       expect(schedule).toBeDefined();
     }).not.toThrow();
+  });
+});
+
+describe('httpServer upload folder', () => {
+  test('has no default when file_upload_path is not configured', async () => {
+    const { httpServer } = await import('../src/facades.mjs');
+    expect((httpServer('no-upload-path') as any).options.uploadPath).toBeUndefined();
+  });
+
+  test('uses file_upload_path from the config', async () => {
+    const { httpServer } = await import('../src/facades.mjs');
+    config.load({ ...config.all(), file_upload_path: '/tmp/my-uploads' });
+    expect((httpServer('with-upload-path') as any).options.uploadPath).toBe('/tmp/my-uploads');
   });
 });

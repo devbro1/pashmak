@@ -46,7 +46,7 @@ export class MigrateCommand extends Command {
             const MigrationClass = (await import(path.join(migrationsDir, migration_record.filename))).default;
             const migrationInstance: Migration = new MigrationClass();
 
-            // Call the down method to rollback the migration
+            // Call the down method to roll back the migration
             await migrationInstance.down(db.getSchema());
 
             // Remove the migration record from the migrations table
@@ -56,7 +56,7 @@ export class MigrateCommand extends Command {
               bindings: [migration_record.filename],
             });
           } catch (error) {
-            logger().error(`Failed to rollback migration ${migration_record.filename}: ${error}`);
+            logger().error(`Failed to roll back migration ${migration_record.filename}: ${error}`);
             throw error;
           }
         }

@@ -18,7 +18,7 @@ export class MysqlSchemaGrammar extends SchemaGrammar {
       rc.push('text');
     } else if (column.properties.type === 'timestamp') {
       rc.push('TIMESTAMP');
-    } else if (column.properties.type === 'timestampz') {
+    } else if (column.properties.type === 'timestamptz') {
       rc.push('TIMESTAMP');
     } else if (column.properties.type === 'serial') {
       rc.push('INT AUTO_INCREMENT');

@@ -1,7 +1,7 @@
 import type { Query } from '@devbro/neko-sql';
 import type { BaseModel } from '../baseModel.mjs';
 
-export type assocationOptions = {
+export type AssociationOptions = {
   sync: boolean; // if true, will save the target model right away
 };
 

@@ -432,16 +432,16 @@ events.on('userCreated', handler);
 events.off('userCreated', handler);
 ```
 
-#### EventEmittorBase
+#### EventEmitterBase
 
 Base class for creating event-driven classes.
 
 ```typescript
-import { EventEmittorBase } from '@devbro/neko-helper';
+import { EventEmitterBase } from '@devbro/neko-helper';
 
 type UserEvents = ['login', 'logout', 'register'];
 
-class UserService extends EventEmittorBase<UserEvents> {
+class UserService extends EventEmitterBase<UserEvents> {
   async login(email: string, password: string) {
     // Authentication logic
     const user = { id: 1, email };
@@ -702,7 +702,7 @@ const value: JSONValue = 'can be any JSON-compatible value';
 ### Event Management
 
 - `EventManager<T>` - Event manager with typed events
-- `EventEmittorBase<T>` - Base class for event-driven classes
+- `EventEmitterBase<T>` - Base class for event-driven classes
 
 ### Pattern Enforcers
 
@@ -820,11 +820,11 @@ async function processBatch(items: any[], batchSize: number = 10) {
 ### Event-Driven User Service
 
 ```typescript
-import { EventEmittorBase } from '@devbro/neko-helper';
+import { EventEmitterBase } from '@devbro/neko-helper';
 
 type UserEvents = ['created', 'updated', 'deleted', 'login', 'logout'];
 
-class UserService extends EventEmittorBase<UserEvents> {
+class UserService extends EventEmitterBase<UserEvents> {
   async create(data: any) {
     const user = await db.users.create(data);
     await this.emit('created', user);

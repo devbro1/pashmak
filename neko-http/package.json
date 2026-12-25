@@ -1,6 +1,6 @@
 {
   "name": "@devbro/neko-http",
-  "version": "0.1.17",
+  "version": "0.1.20",
   "description": "Full-featured HTTP server toolkit - request handling, middleware, and responses all in one happy package",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -34,6 +34,10 @@
   },
   "author": "Farzad Meow Khalafi",
   "license": "MIT",
+  "engines": {
+    "node": ">=26",
+    "bun": ">=1.4.5"
+  },
   "devDependencies": {
     "@types/formidable": "^3.4.5",
     "@types/node": "^24.1.0",

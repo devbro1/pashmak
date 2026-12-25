@@ -1,6 +1,6 @@
 # @devbro/neko-config
 
-A lightweight, type-safe configuration management library with TypeScript support. Part of the Neko and Pashmak ecosystem. tested with Nodejs and Bun.
+A lightweight, type-safe configuration management library with TypeScript support. Part of the Neko and Pashmak ecosystem. Tested with Node.js and Bun.
 
 ## Installation
 
@@ -36,7 +36,7 @@ const configData = {
   },
   database: {
     primary: {
-      type: 'postgesql',
+      type: 'postgresql',
       host: 'localhost',
       port: 5432,
       uri: 'postgresql://localhost:5432/mydb',
@@ -151,7 +151,7 @@ const dynamicKey = config.get('some.dynamic.path' as any);
 
 ### Functional Configs
 
-There may be situations that config values needs to be calculated using a function. For example, you are loading values from Launch Darkly or values are reloaded periodically from Secret Manager. In these cases you can use a function that is
+There may be situations that config values need to be calculated using a function. For example, you are loading values from Launch Darkly or values are reloaded periodically from Secret Manager. In these cases you can use a function that is
 evaluated at `get()` .
 
 ```ts
@@ -166,7 +166,7 @@ console.log(config.get('f1'));
 There are a few details and limitations that need to be kept in mind:
 
 - functional configs cannot be async, if your config is returning a promise, then you need to `await config.get('f1');`
-- functional configs cannot recieve arguments.
+- functional configs cannot receive arguments.
 - functional configs are called on each `get()`
 
 ### Multiple Configuration Instances

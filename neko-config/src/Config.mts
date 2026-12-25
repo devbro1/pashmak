@@ -84,7 +84,7 @@ export class Config {
     this.configs = Arr.deepClone(newConfigData);
 
     // this.configs may contain $env references that need to be resolved
-    // for these reference we want to remove them
+    // for these references we want to remove them
     const applyEnvReferences = (value: JSONObject) => {
       const keys = Object.keys(value);
       let envValues: JSONObject | undefined;

@@ -19,7 +19,7 @@ describe('general http server', () => {
     const server = new HttpServer();
     server.setRouter(router);
 
-    const s = supertest(server.getHttpHanlder());
+    const s = supertest(server.getHttpHandler());
 
     let r = await s.get('/');
     expect(r.status).toBe(200);
@@ -59,7 +59,7 @@ describe('general http server', () => {
     const server = new HttpServer();
     server.setRouter(router);
 
-    const s = supertest(server.getHttpHanlder());
+    const s = supertest(server.getHttpHandler());
 
     let r = await s.options('/route1');
     expect(r.status).toBe(204);
@@ -73,17 +73,38 @@ describe('general http server', () => {
     expect(r.status).toBe(404);
   });
 
-  test('sets rawBody and keeps deprecated raw_body alias in sync', async () => {
+  test('sets rawBody', async () => {
     const router = new Router();
     router.addRoute(['GET'], '/raw', (req: Request) => {
-      return { hasRawBody: 'rawBody' in req, inSync: req.rawBody === req.raw_body };
+      return { hasRawBody: 'rawBody' in req };
     });
 
     const server = new HttpServer();
     server.setRouter(router);
 
-    const r = await supertest(server.getHttpHanlder()).get('/raw');
+    const r = await supertest(server.getHttpHandler()).get('/raw');
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ hasRawBody: true, inSync: true });
+    expect(r.body).toEqual({ hasRawBody: true });
+  });
+
+  test('route parameters are URL-decoded; invalid encoding is 500', async () => {
+    const router = new Router();
+    router.addRoute(['GET'], '/users/:name', (req: Request) => {
+      return req.params.name;
+    });
+    const server = new HttpServer();
+    server.setRouter(router);
+    const s = supertest(server.getHttpHandler());
+
+    let r = await s.get('/users/john%20doe');
+    expect(r.status).toBe(200);
+    expect(r.text).toBe('john doe');
+
+    r = await s.get('/users/a%2Fb');
+    expect(r.status).toBe(200);
+    expect(r.text).toBe('a/b');
+
+    r = await s.get('/users/%E0%A4%A');
+    expect(r.status).toBe(500);
   });
 });

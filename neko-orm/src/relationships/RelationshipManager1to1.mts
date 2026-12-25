@@ -1,7 +1,7 @@
 import type { Query } from '@devbro/neko-sql';
 import type { BaseModel } from '../baseModel.mjs';
 import { RelationshipManager } from './RelationshipManager.mjs';
-import type { assocationOptions, RelationFactoryOptionsType } from './types.mjs';
+import type { AssociationOptions, RelationFactoryOptionsType } from './types.mjs';
 
 export class RelationshipManager1to1<Source extends BaseModel, Target extends BaseModel> extends RelationshipManager<
   Source,
@@ -22,7 +22,7 @@ export class RelationshipManager1to1<Source extends BaseModel, Target extends Ba
     return this.targetModel.newInstance<Target>(rows[0], true);
   }
 
-  async associate(obj: Target, options: assocationOptions = { sync: true }) {
+  async associate(obj: Target, options: AssociationOptions = { sync: true }) {
     const updates: Record<string, any> = {};
     Object.entries(this.target_keys).forEach(([local_key, target_key]) => {
       updates[target_key] = this.sourceObject[local_key];
@@ -35,7 +35,7 @@ export class RelationshipManager1to1<Source extends BaseModel, Target extends Ba
     options.sync && (await obj.save());
   }
 
-  async dissociate(obj: Target, options: assocationOptions = { sync: true }) {
+  async dissociate(obj: Target, options: AssociationOptions = { sync: true }) {
     const updates: Record<string, any> = {};
     Object.entries(this.target_keys).forEach(([local_key, target_key]) => {
       updates[target_key] = undefined;

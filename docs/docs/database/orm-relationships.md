@@ -6,7 +6,7 @@ sidebar_position: 4
 
 neko-orm can handle relationship among models using `RelationshipFactory`.
 
-### General vocabulary for relation ship
+### General vocabulary for relationship
 
 - source: the local or the model you are starting from
 - target: the remote or the model(s) you are associating with
@@ -111,7 +111,7 @@ class Profile extends BaseModel {
 }
 ```
 
-to make the association, RelationshipFactory predicts possible name of forgein key. if you want to define your own or have multiple primary keys, then define `sourceToTargetKeyAssociation` in the options.
+to make the association, RelationshipFactory predicts possible name of foreign key. if you want to define your own or have multiple primary keys, then define `sourceToTargetKeyAssociation` in the options.
 
 once the relationship is established you can get the child relationship
 
@@ -128,7 +128,7 @@ await user.profile().associate(profile);
 removing from a relationship
 
 ```ts
-await user.profile().dessociate(profile);
+await user.profile().dissociate(profile);
 ```
 
 If you need to do the save step yourself just pass `sync:false`.
@@ -156,7 +156,7 @@ class User extends BaseModel {
 }
 ```
 
-to make the association, RelationshipFactory predicts possible name of forgein key. if you want to define your own or have multiple primary keys, then define `sourceToTargetKeyAssociation` in the options.
+to make the association, RelationshipFactory predicts possible name of foreign key. if you want to define your own or have multiple primary keys, then define `sourceToTargetKeyAssociation` in the options.
 
 once the relationship is established you can iterate among children
 
@@ -172,7 +172,7 @@ for await (const post of user.posts()) {
 }
 ```
 
-this approaches loads one model at a time from database.
+this approach loads one model at a time from database.
 
 adding to a relationship
 
@@ -184,8 +184,8 @@ await user.posts().associate([post2, post3]);
 removing from a relationship
 
 ```ts
-await user.posts().dessociate(post1);
-await user.posts().dessociate([post2, post3]);
+await user.posts().dissociate(post1);
+await user.posts().dissociate([post2, post3]);
 ```
 
 If you need to do the save step yourself just pass `sync:false`.
@@ -194,7 +194,7 @@ If you need to do the save step yourself just pass `sync:false`.
 await user.posts().associate(post1, { sync: false });
 await post1.save();
 
-await user.posts().dessociate(post1, { sync: false });
+await user.posts().dissociate(post1, { sync: false });
 await post1.save();
 ```
 
@@ -231,9 +231,9 @@ let author = await post.author().get();
 
 ```ts
 await post.author().associate(author);
-await post.author().dessociate(author);
+await post.author().dissociate(author);
 
-//faster way of dessociate
+//faster way of dissociate
 await post.author().unlink();
 ```
 
@@ -286,7 +286,7 @@ await post.viewers().associate([viewer1, viewer2, viewer3]);
 and to remove:
 
 ```ts
-await post.viewers().dessociate([viewer1, viewer2, viewer3]);
+await post.viewers().dissociate([viewer1, viewer2, viewer3]);
 ```
 
 NOTE: there is currently no sync=false for MtoM relationships
@@ -336,9 +336,9 @@ export class User extends BaseModel {
 
 ## Polymorphism
 
-Polymorphism referes to the concept where two different type of models can relate to same object. for example, image and posts can have comments.
+Polymorphism refers to the concept where two different types of models can relate to same object. for example, image and posts can have comments.
 
-This first step is decide on a term/keyword that describe the polymorphic relationship. in this section we assume this keyword is `commentable`.
+The first step is to decide on a term/keyword that describes the polymorphic relationship. in this section we assume this keyword is `commentable`.
 
 Your table must have:
 
@@ -349,11 +349,11 @@ await schema.createTable("comments", (table: Blueprint) => {
   table.string("title").default("");
   table.string("note").default("");
   table.string("commentable_type"); // to describe which type of table/model we are connecting to
-  table.integer("commentable_id"); // forgein ID of the relationship
+  table.integer("commentable_id"); // foreign ID of the relationship
 });
 ```
 
-Once your table is ready, you can tell relationship manager that this is a polymorphic
+Once your table is ready, you can tell relationship manager that this is a polymorphic relationship:
 
 ```ts
 export class Image extends BaseModel {

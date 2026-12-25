@@ -407,7 +407,7 @@ export function deepClone<T = any>(obj: T, visited = new WeakMap()): T {
     return objCopy as T;
   }
 
-  //clonable Objects
+  //cloneable Objects
   // @ts-expect-error
   if (typeof obj === 'object' && typeof obj?.clone === 'function') {
     // @ts-expect-error

@@ -126,7 +126,7 @@ export class MemcacheCacheProvider implements CacheProviderInterface {
    */
   async increment(key: string, amount: number = 1): Promise<number> {
     return new Promise((resolve, reject) => {
-      // Memcached incr are atomic operations
+      // Memcached incr calls are atomic operations
       this.client.incr(key, amount, (err: any, result: number | boolean) => {
         if (err) {
           reject(err);

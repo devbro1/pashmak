@@ -38,6 +38,22 @@ To start the HTTP server, scheduler, and queues all together:
 - `--scheduler` / `--cron`: Start only the scheduler
 - `--queue`: Start only the queue workers
 
+## HTTPS
+
+There is no config key for HTTPS. Enable it on the HTTP server before `start` runs, for example in your app's startup code:
+
+```ts
+import { readFileSync } from "node:fs";
+import { httpServer } from "@devbro/pashmak/facades";
+
+httpServer().enableHttps({
+  key: readFileSync("server.key", "utf8"),
+  cert: readFileSync("server.cert", "utf8"),
+});
+```
+
+The server then listens on `config.get("port")` over TLS. The startup log still prints `http://localhost:<port>`. See the [neko-http README](https://github.com/devbro1/pashmak/tree/master/neko-http#https) for HTTP/2 and Bun.
+
 ## Filtering Which Cron Jobs Run
 
 Use `--cron-names` to start only specific named cron jobs instead of all of them:

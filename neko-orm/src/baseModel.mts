@@ -294,13 +294,13 @@ export class BaseModel {
    *
    * @example
    * try {
-   *   const user = await User.findorFail(1);
+   *   const user = await User.findOrFail(1);
    *   console.log(user.name);
    * } catch (error) {
    *   console.error('User not found');
    * }
    */
-  public static async findorFail<T extends typeof BaseModel>(
+  public static async findOrFail<T extends typeof BaseModel>(
     id: number | string,
     options = { withGlobalScopes: true }
   ): Promise<InstanceType<T>> {

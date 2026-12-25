@@ -237,6 +237,9 @@ export class CreateProjectCommand extends Command {
       packageJson.scripts['test:watch'] = 'vitest --watch';
       packageJson.scripts['test:coverage'] = 'vitest run --coverage';
     }
+    if (this.executor !== 'bun') {
+      packageJson.engines = { ...packageJson.engines, node: '>=26' };
+    }
     //save back to package.json
     await fs.writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2));
   }
@@ -392,7 +395,7 @@ export class CreateProjectCommand extends Command {
 
     let basePath = path.join(dirname, `./base_project`);
     if ((await this.folderExists(basePath)) === false) {
-      // we are running a compiled code that was bundled and the code is running from ./dist/bin/ folder.
+      // we are running compiled code that was bundled and the code is running from ./dist/bin/ folder.
       basePath = path.join(dirname, `../app/console/project/base_project`);
     }
 

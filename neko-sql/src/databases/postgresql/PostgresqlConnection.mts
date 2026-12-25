@@ -37,7 +37,7 @@ export class PostgresqlConnection extends ConnectionAbs {
     port: 5432,
     ssl: false,
     max: 20,
-    idleTimeoutMillis: 1, // wait X milli seconds before closing an idle/released connection
+    idleTimeoutMillis: 1, // wait X milliseconds before closing an idle/released connection
     connectionTimeoutMillis: 30000, // wait up to 30 seconds to obtain a new connection
     maxUses: 7500,
   };

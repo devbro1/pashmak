@@ -1,6 +1,6 @@
 # @devbro/neko-logger
 
-A powerful and production-ready logging library for Node.js applications, built on top of Pino for high-performance structured logging with support for multiple transports, log levels, child loggers, and context integration.
+Structured JSON logging for Node.js: a thin wrapper around [Pino](https://getpino.io) with level labels, safe error logging and a hook to add fields to every message.
 
 [![npm version](https://badge.fury.io/js/%40devbro%2Fneko-logger.svg)](https://www.npmjs.com/package/@devbro/neko-logger)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -8,23 +8,15 @@ A powerful and production-ready logging library for Node.js applications, built 
 ## Table of Contents
 
 - [Installation](#installation)
-- [Features](#features)
 - [Quick Start](#quick-start)
-- [Core Concepts](#core-concepts)
-- [Log Levels](#log-levels)
-- [Structured Logging](#structured-logging)
-- [Child Loggers](#child-loggers)
-- [Context Integration](#context-integration)
+- [Logging Messages](#logging-messages)
+- [Logging Errors](#logging-errors)
+- [Adding Fields to Every Message](#adding-fields-to-every-message)
 - [Configuration](#configuration)
-- [Transports](#transports)
-- [Formatting](#formatting)
-- [Real-World Examples](#real-world-examples)
-- [Best Practices](#best-practices)
-- [TypeScript Support](#typescript-support)
+- [Where Logs Go](#where-logs-go)
+- [New Relic and Datadog](#new-relic-and-datadog)
 - [API Reference](#api-reference)
-- [Performance](#performance)
 - [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
 - [Related Packages](#related-packages)
 
 ## Installation
@@ -33,1104 +25,193 @@ A powerful and production-ready logging library for Node.js applications, built 
 npm install @devbro/neko-logger
 ```
 
-## Features
-
-- **High Performance**: Built on Pino, one of the fastest Node.js loggers
-- **Structured Logging**: JSON-formatted logs for easy parsing and analysis
-- **Multiple Log Levels**: trace, debug, info, warn, error, fatal
-- **Child Loggers**: Create contextual loggers with inherited properties
-- **Pretty Printing**: Human-readable output for development
-- **Multiple Transports**: File, console, cloud services (via Pino transports)
-- **Context Integration**: Works seamlessly with `@devbro/neko-context`
-- **Type Safety**: Full TypeScript support
-- **Zero Config**: Works out of the box with sensible defaults
-- **Production Ready**: Battle-tested in production environments
-- **Log Rotation**: Built-in support for log rotation
-- **Redaction**: Automatic redaction of sensitive data
-
 ## Quick Start
 
-### Basic Usage
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-
-// Create a logger instance
-const logger = new Logger();
-
-// Log at different levels
-logger.trace('Detailed trace information');
-logger.debug('Debug information');
-logger.info('General information');
-logger.warn('Warning message');
-logger.error('Error occurred');
-logger.fatal('Fatal error, application will exit');
-```
-
-### Structured Logging
-
 ```typescript
 import { Logger } from '@devbro/neko-logger';
 
 const logger = new Logger();
 
-// Log with additional data
-logger.info({
-  msg: 'User login successful',
-  userId: 123,
-  email: 'user@example.com',
-  ipAddress: '192.168.1.1',
-});
-
-// Log errors
-try {
-  await someOperation();
-} catch (error) {
-  logger.error({
-    msg: 'Operation failed',
-    error,
-    requestId: 'req-123',
-    details: { operation: 'someOperation' },
-  });
-}
+logger.info('Server started', { port: 3000 });
+// {"level":"info","time":1706659200000,"pid":1,"hostname":"web-1","msg":"Server started","port":3000}
 ```
 
-### Simple String Logging
+Logs are written to stdout, one JSON object per line.
 
-```typescript
-const logger = new Logger();
+## Logging Messages
 
-logger.info('my log message');
-logger.error('Something went wrong');
-logger.warn('This is a warning');
-```
-
-## Core Concepts
-
-### Logger Instance
-
-Each logger instance can be configured independently:
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-
-// Default logger
-const logger = new Logger();
-
-// Logger with custom configuration
-const customLogger = new Logger({
-  level: 'debug',
-  name: 'my-app',
-  prettyPrint: true,
-});
-```
-
-### Log Levels
-
-Loggers support six standard log levels (from lowest to highest priority):
-
-1. **trace** (10): Very detailed debugging information
-2. **debug** (20): Debugging information
-3. **info** (30): General informational messages (default)
-4. **warn** (40): Warning messages
-5. **error** (50): Error messages
-6. **fatal** (60): Fatal errors that will likely crash the application
+From the lowest to the highest priority, the levels are `trace`, `debug`, `info` (the default), `warn`, `error` and `fatal`. Messages below the `level` of the logger are skipped.
 
 ```typescript
 const logger = new Logger({ level: 'debug' });
 
-logger.trace('This will not be logged (below debug)');
-logger.debug('This will be logged');
-logger.info('This will be logged');
-logger.warn('This will be logged');
-logger.error('This will be logged');
-logger.fatal('This will be logged');
+logger.trace('Not logged, below debug');
+logger.debug('Cache miss', { key: 'user:123' });
+
+// the same, with one object
+logger.debug({ msg: 'Cache miss', key: 'user:123' });
 ```
 
-## Structured Logging
+The level is written as a label (`"level":"info"`), not as Pino's number.
 
-### Object-Based Logging
+## Logging Errors
 
-```typescript
-const logger = new Logger();
-
-// Log with structured data
-logger.info({
-  msg: 'HTTP request received',
-  method: 'GET',
-  url: '/api/users',
-  statusCode: 200,
-  duration: 45,
-  userAgent: 'Mozilla/5.0...',
-});
-
-// Output (JSON):
-// {
-//   "level": 30,
-//   "time": 1706659200000,
-//   "msg": "HTTP request received",
-//   "method": "GET",
-//   "url": "/api/users",
-//   "statusCode": 200,
-//   "duration": 45,
-//   "userAgent": "Mozilla/5.0..."
-// }
-```
-
-### String with Context
-
-```typescript
-logger.info('User registered', {
-  userId: 123,
-  email: 'user@example.com',
-  plan: 'premium',
-});
-```
-
-### Error Logging
+An `Error` is logged with its type, message, stack and own properties (such as `code`):
 
 ```typescript
 try {
-  await riskyOperation();
-} catch (error) {
-  logger.error({
-    msg: 'Failed to process request',
-    error: error,
-    stack: error.stack,
-    code: error.code,
-    context: {
-      userId: 123,
-      operation: 'riskyOperation',
-    },
-  });
+  await saveUser();
+} catch (err) {
+  logger.error(err); // "msg" is the message of the error
+  logger.error('Saving the user failed', err);
+  logger.error({ msg: 'Saving the user failed', err, userId: 123 });
 }
+
+// {"level":"error",...,"msg":"Saving the user failed","err":{"type":"Error","message":"...","stack":"..."},"userId":123}
 ```
 
-## Child Loggers
+The `error` field works like `err`. Errors under any other name lose their message and stack, unless you add a [serializer](#configuration) for that name. Prefer `err`: it is the field that New Relic reads.
 
-Create child loggers that inherit properties from the parent:
+## Adding Fields to Every Message
+
+`extrasFunction` is called with every message, and the message that it returns is logged. Together with `@devbro/neko-context`, it can add the current request ID:
 
 ```typescript
+import { ctxSafe } from '@devbro/neko-context';
 import { Logger } from '@devbro/neko-logger';
 
-const logger = new Logger({ name: 'app' });
-
-// Create child logger with additional context
-const requestLogger = logger.child({
-  requestId: 'req-abc-123',
-  userId: 456,
+const logger = new Logger({
+  extrasFunction: (message) => {
+    const requestId = ctxSafe()?.get<string>('requestId');
+    return requestId ? { ...message, requestId } : message;
+  },
 });
-
-// All logs from requestLogger will include requestId and userId
-requestLogger.info('Processing request');
-// Output: { "requestId": "req-abc-123", "userId": 456, "msg": "Processing request", ... }
-
-requestLogger.info('Request completed', { duration: 150 });
-// Output: { "requestId": "req-abc-123", "userId": 456, "duration": 150, "msg": "Request completed", ... }
 ```
 
-### Nested Child Loggers
+`logger.setExtrasFunction(fn)` replaces it later. For fields that never change, use the `base` option:
 
 ```typescript
-const appLogger = new Logger({ name: 'app' });
-
-const moduleLogger = appLogger.child({ module: 'auth' });
-
-const operationLogger = moduleLogger.child({ operation: 'login' });
-
-operationLogger.info('User login attempt');
-// Output includes: name: 'app', module: 'auth', operation: 'login'
-```
-
-## Context Integration
-
-Integrate with `@devbro/neko-context` for automatic request tracking:
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-import { ctx, context_provider } from '@devbro/neko-context';
-
-const logger = new Logger();
-
-// In your HTTP server
-await context_provider.run(async () => {
-  const requestId = generateRequestId();
-
-  // Create request-specific logger
-  const requestLogger = logger.child({ requestId });
-  ctx().set('logger', requestLogger);
-
-  await handleRequest();
+const logger = new Logger({
+  base: { app: 'shop', version: process.env.APP_VERSION },
 });
-
-async function handleRequest() {
-  // Access logger from context
-  const log = ctx().get('logger');
-
-  log.info('Processing request');
-  log.debug('Fetching user data');
-  log.info('Request completed');
-
-  // All logs automatically include requestId
-}
 ```
+
+`base` replaces Pino's default `pid` and `hostname` fields.
 
 ## Configuration
 
-### Logger Options
+`new Logger(options)` accepts all [Pino options](https://github.com/pinojs/pino/blob/main/docs/api.md#options), and:
+
+| Option           | Description                                                                       |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `extrasFunction` | Called with every message; the message it returns is logged                       |
+| `stream`         | Where to write (default: stdout), e.g. `pino.destination()`; not with `transport` |
+
+The Pino options you will need the most:
+
+| Option        | Description                                                          |
+| ------------- | -------------------------------------------------------------------- |
+| `level`       | The lowest level to log (default: `'info'`); `'silent'` logs nothing |
+| `name`        | Added to every message as `name`                                     |
+| `base`        | Fields for every message (default: `pid` and `hostname`)             |
+| `redact`      | Fields to hide, e.g. `['password', 'user.token']`                    |
+| `serializers` | How to write given fields; added to the ones for `err` and `error`   |
+| `timestamp`   | `false`, or a function that returns the time part of the JSON        |
+| `transport`   | Where to send logs, see below                                        |
 
 ```typescript
-interface LoggerOptions {
-  level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
-  name?: string; // Logger name
-  prettyPrint?: boolean; // Enable pretty printing (development)
-  destination?: string; // File path for logs
-  redact?: string[]; // Fields to redact
-  serializers?: Record<string, Function>; // Custom serializers
-  base?: Record<string, any>; // Base context for all logs
-  timestamp?: boolean | Function; // Timestamp format
-  messageKey?: string; // Custom message key (default: 'msg')
-}
+const logger = new Logger({ redact: ['password'] });
+
+logger.info({ msg: 'Login', username: 'john', password: 'secret123' });
+// {...,"msg":"Login","username":"john","password":"[Redacted]"}
 ```
 
-### Development Configuration
+## Where Logs Go
+
+In production, write to stdout and let the platform or an agent collect the logs. For other cases, use a [Pino transport](https://github.com/pinojs/pino/blob/main/docs/transports.md).
+
+### Readable output in development
+
+```bash
+npm install --save-dev pino-pretty
+```
 
 ```typescript
-const devLogger = new Logger({
-  level: 'debug',
-  prettyPrint: true,
-  name: 'dev-app',
+const logger = new Logger({
+  transport: process.env.NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
 });
-
-devLogger.debug('Detailed debug info'); // Pretty printed, colorized
 ```
 
-### Production Configuration
+Or leave the logger as it is and pipe the output: `node app.js | npx pino-pretty`.
+
+### A file
 
 ```typescript
-const prodLogger = new Logger({
+const logger = new Logger({
+  transport: { target: 'pino/file', options: { destination: '/var/log/app.log', mkdir: true } },
+});
+```
+
+### Several places
+
+```typescript
+const logger = new Logger({
   level: 'info',
-  prettyPrint: false,
-  name: 'prod-app',
-  redact: ['password', 'token', 'apiKey', 'secret'],
-});
-
-prodLogger.info({
-  msg: 'User authenticated',
-  password: 'secret123', // Will be redacted
-  username: 'john',
-});
-// Output: { "msg": "User authenticated", "password": "[Redacted]", "username": "john" }
-```
-
-### Custom Base Context
-
-```typescript
-const logger = new Logger({
-  base: {
-    environment: process.env.NODE_ENV,
-    version: process.env.APP_VERSION,
-    hostname: os.hostname(),
+  transport: {
+    targets: [
+      { target: 'pino/file', options: { destination: 1 } }, // 1 is stdout
+      { target: 'pino/file', level: 'error', options: { destination: '/var/log/error.log' } },
+    ],
   },
 });
-
-logger.info('Application started');
-// Every log includes environment, version, and hostname
 ```
 
-## Transports
+Each target can have its own `level`. Without one, it gets everything that the logger writes. Every target runs in its own worker thread.
 
-### File Transport
+## New Relic and Datadog
 
-```typescript
-import { Logger } from '@devbro/neko-logger';
-
-const logger = new Logger({
-  destination: '/var/log/app.log',
-});
-
-logger.info('This will be logged to file');
-```
-
-### Multiple Transports
-
-```typescript
-import pino from 'pino';
-
-const streams = [
-  // Console output
-  { stream: process.stdout },
-
-  // File output
-  { stream: pino.destination('/var/log/app.log') },
-
-  // Error file (only errors)
-  {
-    level: 'error',
-    stream: pino.destination('/var/log/error.log'),
-  },
-];
-
-const logger = new Logger({
-  // Configure with pino-multi-stream
-});
-```
-
-### Log Rotation
-
-```typescript
-import pino from 'pino';
-
-const logger = new Logger({
-  destination: pino.destination({
-    dest: '/var/log/app.log',
-    minLength: 4096,
-    sync: false,
-  }),
-});
-
-// Or use pino-rotating-file-stream for time-based rotation
-```
-
-## Formatting
-
-### Pretty Print (Development)
-
-```typescript
-const logger = new Logger({
-  prettyPrint: true,
-});
-
-logger.info('User logged in', { userId: 123 });
-
-// Output (colorized):
-// [2026-01-31 10:30:45.123] INFO: User logged in
-//     userId: 123
-```
-
-### Custom Message Key
-
-```typescript
-const logger = new Logger({
-  messageKey: 'message',
-});
-
-logger.info({ message: 'Custom key' });
-// Output uses "message" instead of "msg"
-```
-
-### Custom Timestamp
-
-```typescript
-const logger = new Logger({
-  timestamp: () => `,"timestamp":"${new Date().toISOString()}"`,
-});
-
-logger.info('Custom timestamp format');
-```
-
-## Real-World Examples
-
-### HTTP Server Logging
-
-```typescript
-import { createServer } from 'http';
-import { Logger } from '@devbro/neko-logger';
-import { context_provider, ctx } from '@devbro/neko-context';
-
-const logger = new Logger({
-  level: process.env.LOG_LEVEL || 'info',
-  name: 'http-server',
-});
-
-const server = createServer((req, res) => {
-  context_provider.run(async () => {
-    const requestId = generateRequestId();
-    const startTime = Date.now();
-
-    // Create request logger
-    const requestLogger = logger.child({
-      requestId,
-      method: req.method,
-      url: req.url,
-      userAgent: req.headers['user-agent'],
-    });
-
-    ctx().set('logger', requestLogger);
-
-    requestLogger.info('Request started');
-
-    try {
-      await handleRequest(req, res);
-
-      const duration = Date.now() - startTime;
-      requestLogger.info('Request completed', {
-        statusCode: res.statusCode,
-        duration,
-      });
-    } catch (error) {
-      requestLogger.error({
-        msg: 'Request failed',
-        error: error.message,
-        stack: error.stack,
-      });
-
-      res.writeHead(500);
-      res.end('Internal Server Error');
-    }
-  });
-});
-
-async function handleRequest(req, res) {
-  const log = ctx().get('logger');
-
-  log.debug('Parsing request body');
-  const body = await parseBody(req);
-
-  log.debug('Validating input');
-  validateInput(body);
-
-  log.debug('Processing request');
-  const result = await process(body);
-
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(result));
-}
-
-server.listen(3000, () => {
-  logger.info('Server started', { port: 3000 });
-});
-```
-
-### Database Query Logging
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-import { Database } from '@devbro/neko-sql';
-
-const dbLogger = new Logger({
-  name: 'database',
-  level: 'debug',
-});
-
-class DatabaseService {
-  private db: Database;
-  private logger: Logger;
-
-  constructor() {
-    this.db = new Database();
-    this.logger = dbLogger;
-  }
-
-  async query(sql: string, params: any[]) {
-    const queryLogger = this.logger.child({
-      queryId: generateQueryId(),
-      sql: sql.substring(0, 100), // Truncate for logging
-    });
-
-    const startTime = Date.now();
-
-    queryLogger.debug('Executing query', { params });
-
-    try {
-      const result = await this.db.query(sql, params);
-
-      const duration = Date.now() - startTime;
-      queryLogger.info('Query completed', {
-        duration,
-        rowCount: result.length,
-      });
-
-      return result;
-    } catch (error) {
-      queryLogger.error({
-        msg: 'Query failed',
-        error: error.message,
-        params,
-      });
-      throw error;
-    }
-  }
-}
-```
-
-### Background Job Logging
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-import { context_provider, ctx } from '@devbro/neko-context';
-
-const jobLogger = new Logger({
-  name: 'job-processor',
-  level: 'info',
-});
-
-interface Job {
-  id: string;
-  type: string;
-  data: any;
-}
-
-async function processJob(job: Job) {
-  return context_provider.run(async () => {
-    const logger = jobLogger.child({
-      jobId: job.id,
-      jobType: job.type,
-    });
-
-    ctx().set('logger', logger);
-
-    logger.info('Job started', { data: job.data });
-
-    const startTime = Date.now();
-
-    try {
-      let result;
-
-      switch (job.type) {
-        case 'send_email':
-          result = await sendEmail(job.data);
-          break;
-        case 'generate_report':
-          result = await generateReport(job.data);
-          break;
-        case 'process_payment':
-          result = await processPayment(job.data);
-          break;
-        default:
-          throw new Error(`Unknown job type: ${job.type}`);
-      }
-
-      const duration = Date.now() - startTime;
-      logger.info('Job completed', { duration, result });
-
-      return result;
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      logger.error({
-        msg: 'Job failed',
-        error: error.message,
-        stack: error.stack,
-        duration,
-      });
-      throw error;
-    }
-  });
-}
-
-async function sendEmail(data: any) {
-  const log = ctx().get('logger');
-
-  log.debug('Preparing email', { to: data.to });
-  log.debug('Sending email via provider');
-
-  // Email sending logic
-
-  log.info('Email sent successfully');
-}
-```
-
-### Multi-Service Application
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-
-// Base application logger
-const appLogger = new Logger({
-  name: 'myapp',
-  level: process.env.LOG_LEVEL || 'info',
-  base: {
-    environment: process.env.NODE_ENV,
-    version: process.env.APP_VERSION,
-  },
-});
-
-// Service-specific loggers
-export const authLogger = appLogger.child({ service: 'auth' });
-export const paymentLogger = appLogger.child({ service: 'payment' });
-export const notificationLogger = appLogger.child({ service: 'notification' });
-export const analyticsLogger = appLogger.child({ service: 'analytics' });
-
-// Usage in auth service
-authLogger.info('User login attempt', { email: 'user@example.com' });
-authLogger.warn('Failed login attempt', { email: 'user@example.com', reason: 'invalid_password' });
-
-// Usage in payment service
-paymentLogger.info('Payment initiated', { amount: 99.99, currency: 'USD' });
-paymentLogger.error('Payment failed', { error: 'insufficient_funds' });
-
-// All logs include: name: 'myapp', service: 'auth|payment|notification|analytics'
-```
-
-## Best Practices
-
-### 1. Use Appropriate Log Levels
-
-```typescript
-const logger = new Logger();
-
-// ✅ Good: Use correct levels
-logger.trace('Entering function with params', { params }); // Very detailed
-logger.debug('Cache hit', { key: 'user:123' }); // Debug info
-logger.info('User registered', { userId: 123 }); // Important events
-logger.warn('API rate limit approaching', { usage: 0.8 }); // Warnings
-logger.error('Database connection failed', { error }); // Errors
-logger.fatal('Cannot start server', { error }); // Critical failures
-
-// ❌ Bad: Wrong level usage
-logger.info('Detailed loop iteration', { i: 1000 }); // Should be trace/debug
-logger.error('User logged in'); // Should be info
-```
-
-### 2. Use Structured Logging
-
-```typescript
-// ✅ Good: Structured data
-logger.info('User action', {
-  userId: 123,
-  action: 'purchase',
-  itemId: 456,
-  amount: 99.99,
-  currency: 'USD',
-});
-
-// ❌ Bad: Concatenated strings
-logger.info(`User 123 purchased item 456 for 99.99 USD`);
-```
-
-### 3. Create Child Loggers for Context
-
-```typescript
-const logger = new Logger();
-
-// ✅ Good: Child logger with context
-async function handleRequest(requestId: string, userId: number) {
-  const requestLogger = logger.child({ requestId, userId });
-
-  requestLogger.info('Processing request');
-  requestLogger.debug('Fetching data');
-  requestLogger.info('Request completed');
-}
-
-// ❌ Bad: Repeating context
-async function handleRequest(requestId: string, userId: number) {
-  logger.info('Processing request', { requestId, userId });
-  logger.debug('Fetching data', { requestId, userId });
-  logger.info('Request completed', { requestId, userId });
-}
-```
-
-### 4. Log Errors Properly
-
-```typescript
-// ✅ Good: Log full error details
-try {
-  await operation();
-} catch (error) {
-  logger.error({
-    msg: 'Operation failed',
-    error: error.message,
-    stack: error.stack,
-    code: error.code,
-    context: { userId: 123 },
-  });
-}
-
-// ❌ Bad: Lose error information
-try {
-  await operation();
-} catch (error) {
-  logger.error('Operation failed');
-}
-```
-
-### 5. Redact Sensitive Information
-
-```typescript
-// ✅ Good: Configure redaction
-const logger = new Logger({
-  redact: ['password', 'token', 'apiKey', 'secret', 'creditCard', 'ssn', 'authorization'],
-});
-
-logger.info('User login', {
-  email: 'user@example.com',
-  password: 'secret123', // Automatically redacted
-});
-
-// ❌ Bad: Log sensitive data
-logger.info('User login', {
-  email: 'user@example.com',
-  password: 'secret123', // Exposed in logs!
-});
-```
-
-### 6. Use Environment-Specific Configuration
-
-```typescript
-// config/logger.ts
-import { Logger } from '@devbro/neko-logger';
-
-const isDevelopment = process.env.NODE_ENV === 'development';
-const isProduction = process.env.NODE_ENV === 'production';
-
-export const logger = new Logger({
-  level: isDevelopment ? 'debug' : 'info',
-  prettyPrint: isDevelopment,
-  name: process.env.APP_NAME || 'app',
-  redact: isProduction ? ['password', 'token', 'apiKey', 'secret'] : [],
-  destination: isProduction ? '/var/log/app.log' : undefined,
-});
-```
-
-### 7. Don't Log in Tight Loops
-
-```typescript
-// ✅ Good: Log summary
-const results = [];
-for (let i = 0; i < 10000; i++) {
-  results.push(process(i));
-}
-logger.info('Processed items', { count: results.length });
-
-// ❌ Bad: Log every iteration
-for (let i = 0; i < 10000; i++) {
-  logger.debug('Processing item', { index: i }); // 10,000 log entries!
-  process(i);
-}
-```
-
-## TypeScript Support
-
-### Type-Safe Logging
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-
-interface LogContext {
-  requestId: string;
-  userId: number;
-  sessionId: string;
-}
-
-interface ErrorContext extends LogContext {
-  error: Error;
-  stack?: string;
-}
-
-const logger = new Logger();
-
-function logRequest(context: LogContext, message: string) {
-  logger.info({ ...context, msg: message });
-}
-
-function logError(context: ErrorContext, message: string) {
-  logger.error({
-    ...context,
-    msg: message,
-    error: context.error.message,
-    stack: context.error.stack,
-  });
-}
-
-// Usage with type safety
-logRequest(
-  {
-    requestId: 'req-123',
-    userId: 456,
-    sessionId: 'sess-789',
-  },
-  'Request processed'
-);
-```
-
-### Custom Logger Class
-
-```typescript
-import { Logger } from '@devbro/neko-logger';
-
-class ApplicationLogger {
-  private logger: Logger;
-
-  constructor(name: string) {
-    this.logger = new Logger({ name });
-  }
-
-  logHttpRequest(method: string, url: string, statusCode: number, duration: number): void {
-    this.logger.info({
-      msg: 'HTTP request',
-      method,
-      url,
-      statusCode,
-      duration,
-    });
-  }
-
-  logDatabaseQuery(query: string, params: any[], duration: number): void {
-    this.logger.debug({
-      msg: 'Database query',
-      query: query.substring(0, 100),
-      paramCount: params.length,
-      duration,
-    });
-  }
-
-  logError(error: Error, context?: Record<string, any>): void {
-    this.logger.error({
-      msg: error.message,
-      error: error.message,
-      stack: error.stack,
-      ...context,
-    });
-  }
-}
-
-export const appLogger = new ApplicationLogger('myapp');
-```
+Both work without extra code: start your app with their Node.js agent, and it finds Pino and connects each log line to its trace. See [Monitoring](https://devbro1.github.io/pashmak/docs/going-deeper/monitoring) for the setup.
 
 ## API Reference
 
-### Logger Class
+### `new Logger(options?)`
 
-#### Constructor
+See [Configuration](#configuration).
 
-```typescript
-new Logger(options?: LoggerOptions)
-```
-
-#### Methods
-
-##### `trace(obj: object, msg?: string): void`
-
-##### `trace(msg: string): void`
-
-Log at trace level (most detailed).
+### `trace` / `debug` / `info` / `warn` / `error` / `fatal`
 
 ```typescript
-logger.trace('Entering function');
-logger.trace({ params: [1, 2, 3] }, 'Function called');
+logger.info(message: string | LogMessage | Error, details?: object): void
 ```
 
-##### `debug(obj: object, msg?: string): void`
+- `message`: a text, an object with a `msg`, or an `Error`
+- `details`: more fields for the log line (they win over the fields of `message`), or an `Error`
 
-##### `debug(msg: string): void`
+### `logMessage(level, message, details?)`
 
-Log at debug level.
+The same, with the level as an argument.
 
-```typescript
-logger.debug('Cache miss for key', { key: 'user:123' });
-```
+### `setExtrasFunction(fn)`
 
-##### `info(obj: object, msg?: string): void`
+Sets or, with `undefined`, removes the `extrasFunction`.
 
-##### `info(msg: string): void`
+### Types
 
-Log at info level (default).
-
-```typescript
-logger.info('User logged in', { userId: 123 });
-```
-
-##### `warn(obj: object, msg?: string): void`
-
-##### `warn(msg: string): void`
-
-Log at warn level.
-
-```typescript
-logger.warn('Deprecated API called', { api: '/old-endpoint' });
-```
-
-##### `error(obj: object, msg?: string): void`
-
-##### `error(msg: string): void`
-
-Log at error level.
-
-```typescript
-logger.error({ msg: 'Failed to save', error }, 'Database error');
-```
-
-##### `fatal(obj: object, msg?: string): void`
-
-##### `fatal(msg: string): void`
-
-Log at fatal level.
-
-```typescript
-logger.fatal('Cannot connect to database', { error });
-```
-
-##### `child(bindings: object): Logger`
-
-Create a child logger with additional context.
-
-```typescript
-const childLogger = logger.child({ requestId: '123' });
-```
-
-### LoggerOptions Interface
-
-```typescript
-interface LoggerOptions {
-  level?: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
-  name?: string;
-  prettyPrint?: boolean;
-  destination?: string;
-  redact?: string[];
-  serializers?: Record<string, Function>;
-  base?: Record<string, any>;
-  timestamp?: boolean | Function;
-  messageKey?: string;
-}
-```
-
-## Performance
-
-### Benchmarks
-
-Pino (which neko-logger uses) is one of the fastest Node.js loggers:
-
-```
-pino (neko-logger):   ~60,000 ops/sec
-winston:              ~15,000 ops/sec
-bunyan:               ~20,000 ops/sec
-```
-
-### Performance Tips
-
-1. **Use appropriate log levels in production**
-
-   ```typescript
-   const logger = new Logger({
-     level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
-   });
-   ```
-
-2. **Disable pretty print in production**
-
-   ```typescript
-   const logger = new Logger({
-     prettyPrint: process.env.NODE_ENV === 'development',
-   });
-   ```
-
-3. **Use asynchronous logging for high-throughput**
-
-   ```typescript
-   import pino from 'pino';
-
-   const logger = new Logger({
-     destination: pino.destination({
-       dest: '/var/log/app.log',
-       sync: false, // Asynchronous logging
-     }),
-   });
-   ```
-
-4. **Avoid expensive operations in log statements**
-
-   ```typescript
-   // ❌ Bad: Expensive serialization
-   logger.debug('User data', { user: JSON.stringify(largeObject) });
-
-   // ✅ Good: Let Pino handle serialization
-   logger.debug('User data', { user: largeObject });
-   ```
+`LogLevel`, `LogMessage` (an object with a `msg`) and `MapObject` are exported.
 
 ## Troubleshooting
 
-### Logs Not Appearing
+**Messages are missing.** Check the `level` option: `debug` and `trace` are off by default.
 
-**Problem**: Logs are not showing up in the console.
+**`unable to determine transport target for "pino-pretty"`.** Install the transport in your app; neko-logger does not include any besides `pino/file`.
 
-**Solution**: Check the log level configuration.
-
-```typescript
-// Ensure log level is set appropriately
-const logger = new Logger({
-  level: 'debug', // Lower the level to see more logs
-});
-```
-
-### Pretty Print Not Working
-
-**Problem**: Logs are showing as JSON even with `prettyPrint: true`.
-
-**Solution**: Install `pino-pretty` if not already installed:
-
-```bash
-npm install pino-pretty
-```
-
-### File Logging Issues
-
-**Problem**: Logs not writing to file.
-
-**Solution**: Ensure directory exists and has write permissions:
-
-```typescript
-import { mkdirSync } from 'fs';
-import { dirname } from 'path';
-
-const logPath = '/var/log/app.log';
-mkdirSync(dirname(logPath), { recursive: true });
-
-const logger = new Logger({
-  destination: logPath,
-});
-```
-
-### Memory Issues with High Log Volume
-
-**Problem**: Application running out of memory with many logs.
-
-**Solution**: Use asynchronous logging and log rotation:
-
-```typescript
-import pino from 'pino';
-
-const logger = new Logger({
-  destination: pino.destination({
-    dest: '/var/log/app.log',
-    minLength: 4096,
-    sync: false,
-  }),
-});
-```
-
-## Contributing
-
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
-
-```bash
-# Clone the repository
-git clone https://github.com/devbro1/pashmak.git
-cd pashmak/neko-logger
-
-# Install dependencies
-npm install
-
-# Run tests
-npm test
-
-# Build
-npm run build
-```
+**`prettyPrint option is no longer supported`.** Use the `pino-pretty` transport, as shown above.
 
 ## Related Packages
 
 - [@devbro/neko-context](https://www.npmjs.com/package/@devbro/neko-context) - Context management for request tracking
-- [@devbro/neko-http](https://www.npmjs.com/package/@devbro/neko-http) - HTTP server with integrated logging
-- [@devbro/neko-router](https://www.npmjs.com/package/@devbro/neko-router) - HTTP routing with logging support
-- [@devbro/neko-sql](https://www.npmjs.com/package/@devbro/neko-sql) - Database with query logging
 - [@devbro/pashmak](https://www.npmjs.com/package/@devbro/pashmak) - Full-stack TypeScript framework
 
 ## License
 
 MIT
-
-## Support
-
-- 🐛 Issues: [GitHub Issues](https://github.com/devbro1/pashmak/issues)
-- 💬 Discussions: [GitHub Discussions](https://github.com/devbro1/pashmak/discussions)
-- 📖 Documentation: [https://devbro1.github.io/pashmak/](https://devbro1.github.io/pashmak/)

@@ -96,7 +96,8 @@ export const cli = createSingleton<Cli>(() => {
 });
 
 export const httpServer = createSingleton<HttpServer>(() => {
-  const server = new HttpServer();
+  // no default when the config is missing: uploading a file is then an UploadWriteError (500)
+  const server = new HttpServer({ uploadPath: config.get('file_upload_path') });
 
   server.setErrorHandler(handleHttpErrors);
   server.setRouter(router());
@@ -108,9 +109,10 @@ export const logger = wrapSingletonWithAccessors(
   createSingleton<Logger>((label) => {
     const logger_config: any = config.get(['loggers', label].join('.'));
     const rc = new Logger(logger_config);
+    const extrasFunction = logger_config?.extrasFunction;
     rc.setExtrasFunction((message: any) => {
       message.requestId = ctxSafe()?.get('requestId') || 'N/A';
-      return message;
+      return extrasFunction ? extrasFunction(message) : message;
     });
 
     return rc;

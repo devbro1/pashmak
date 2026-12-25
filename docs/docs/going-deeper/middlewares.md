@@ -4,7 +4,7 @@ sidebar_position: 7
 
 # Middleware
 
-Just like any other web frameworks, Pashmak supports middlewares. Middlewares are pieces of code that wrap execution of controller methods. They can be used for various purposes such as authentication, logging, request modification, response modification, etc. Middlewares are functions, objects, or classes that can execute with direct access to the request and response objects. The main distinction between middlewares in Pashmak vs nestjs or express is that middlewares can execute code before AND after the controller method.
+Just like any other web framework, Pashmak supports middlewares. Middlewares are pieces of code that wrap execution of controller methods. They can be used for various purposes such as authentication, logging, request modification, response modification, etc. Middlewares are functions, objects, or classes that can execute with direct access to the request and response objects. The main distinction between middlewares in Pashmak vs nestjs or express is that middlewares can execute code before AND after the controller method.
 
 ## types of middleware
 
@@ -17,7 +17,7 @@ similar to expressjs middlewares they are just functions that are executed at ea
 :::danger
 the major point is you need to call `await next()` instead of `next()`, otherwise you can break the promise chain and cause unpredictable behaviors.
 
-These unpredictable behaviors may include a code that is running even after response is sent to client, errors that are not captured by http error handler, error that response is already sent to client, etc.
+These unpredictable behaviors may include code that is running even after response is sent to client, errors that are not captured by http error handler, error that response is already sent to client, etc.
 :::
 
 #### Example
@@ -51,8 +51,8 @@ export async function requirePermissionsMiddleware(
 
 ### Middleware Class
 
-It is a class definition that extends Middleware class. Everytime a request is processed, a new instance of this class is created before executing the middleware part.
-This is ideal for when you need to run a middleware where it needs to track some data from before and acter controller execution per each request.
+It is a class definition that extends Middleware class. Every time a request is processed, a new instance of this class is created before executing the middleware part.
+This is ideal for when you need to run a middleware where it needs to track some data from before and after controller execution per each request.
 
 #### Example
 
@@ -75,7 +75,7 @@ export class ResponseLoggerMiddleware extends Middleware {
 
 ### Middleware Object
 
-There may exists situations where you want to improve performance and not instantiate on every request.
+There may exist situations where you want to improve performance and not instantiate on every request.
 or you want to be able to track data between requests. there are two approaches to do this. First use a singleton pattern within Middleware Class.
 second use a Middleware Object.
 

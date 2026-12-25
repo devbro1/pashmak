@@ -1,7 +1,7 @@
 import type { Query } from '@devbro/neko-sql';
 import type { BaseModel } from '../baseModel.mjs';
 import { RelationshipManager } from './RelationshipManager.mjs';
-import type { assocationOptions, RelationFactoryOptionsType } from './types.mjs';
+import type { AssociationOptions, RelationFactoryOptionsType } from './types.mjs';
 
 export class RelationshipManagerPolymorphic1toM<
   Source extends BaseModel,
@@ -21,7 +21,7 @@ export class RelationshipManagerPolymorphic1toM<
     });
   }
 
-  async associate(obj: Target | Target[], options: assocationOptions = { sync: true }) {
+  async associate(obj: Target | Target[], options: AssociationOptions = { sync: true }) {
     if (!Array.isArray(obj)) {
       obj = [obj];
     }
@@ -37,7 +37,7 @@ export class RelationshipManagerPolymorphic1toM<
     }
   }
 
-  async dissociate(obj: Target | Target[], options: assocationOptions = { sync: true }) {
+  async dissociate(obj: Target | Target[], options: AssociationOptions = { sync: true }) {
     if (!Array.isArray(obj)) {
       obj = [obj];
     }

@@ -1,7 +1,7 @@
 import type { Parameter, Query } from '@devbro/neko-sql';
 import type { BaseModel } from '../baseModel.mjs';
 import { RelationshipManager } from './RelationshipManager.mjs';
-import type { assocationOptions, RelationFactoryOptionsType } from './types.mjs';
+import type { AssociationOptions, RelationFactoryOptionsType } from './types.mjs';
 
 export class RelationshipManagerMtoM<Source extends BaseModel, Target extends BaseModel> extends RelationshipManager<
   Source,
@@ -11,7 +11,7 @@ export class RelationshipManagerMtoM<Source extends BaseModel, Target extends Ba
     super(options);
   }
 
-  async associate(obj: Target | Target[], options: assocationOptions = { sync: true }) {
+  async associate(obj: Target | Target[], options: AssociationOptions = { sync: true }) {
     if (!Array.isArray(obj)) {
       obj = [obj];
     }
@@ -36,7 +36,7 @@ export class RelationshipManagerMtoM<Source extends BaseModel, Target extends Ba
     }
   }
 
-  async dissociate(obj: Target | Target[], options: assocationOptions = { sync: true }) {
+  async dissociate(obj: Target | Target[], options: AssociationOptions = { sync: true }) {
     if (!Array.isArray(obj)) {
       obj = [obj];
     }

@@ -20,7 +20,7 @@ function getDatabaseConnections(): [string, Connection][] {
 
   console.log('db_config', db_config);
 
-  rc.push(['Postgreql', new PostgresqlConnection(db_config)]);
+  rc.push(['Postgresql', new PostgresqlConnection(db_config)]);
 
   // sqlite
   rc.push([

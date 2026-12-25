@@ -1,6 +1,6 @@
 {
   "name": "@devbro/neko-helper",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "description": "A curated collection of utility methods and classes that handle the boring parts so you can focus on the fun stuff",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -26,6 +26,9 @@
   },
   "author": "Farzad Meow Khalafi",
   "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
   "devDependencies": {
     "@types/bcryptjs": "^3.0.0",
     "@types/jsonwebtoken": "^9.0.10",

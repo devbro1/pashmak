@@ -49,9 +49,14 @@ Pashmak requires valid url structure for routing. Url can be made of following p
 
 Valid name for parameter and wildcard parts are made of alphanumeric characters, and underscore(_). (regex: `[a-zA-Z0-9_]+`). The value of these parts can be accessed in controller via `req.params`.
 
+Parameter values are URL-decoded (`/users/john%20doe` gives `john doe`, `/users/a%2Fb` gives `a/b`). Matching runs on the encoded path, so an encoded `%2F` stays inside one parameter. A value that is not valid percent-encoding (e.g. `/users/%E0%A4%A`) makes `match()` throw `RouteParamDecodeError` (with `paramName` and `rawValue`). It reaches the server's error handler like any other error, so the default handlers answer 500. A custom error handler set with `setErrorHandler()` can map it to 400.
+
+
 ## URL Resolution
 
 For every incoming request, router will try to find the best matching route. If multiple routes match the url, the first registered route will be selected.
+
+Before matching, the request path is normalized by `UrlPathParser`: `\` is converted to `/`, absolute-form urls (`http://host/a`) are reduced to their path, and `.` / `..` segments (also `%2e` forms) are resolved without going above `/` (`/a/../../etc` matches `/etc`). Nothing else is changed; e.g. `//a` and `/a//b` are matched as written.
 
 ## Controller Types
 
@@ -148,6 +153,8 @@ async (req: Request, res: Response) => {
 };
 ```
 
+Uploaded files are stored in the folder set by `file_upload_path` in your config (`path.join(os.tmpdir(), 'uploads')` in new projects). The folder is not created for you. If `file_upload_path` is not set, or the folder does not exist or is read-only, a file upload fails with a 500 error and the handler does not run.
+
 ## Error Handling
 
 The router handles errors automatically. If you throw an error of type `HttpError`, the HTTP server will render it as JSON. If the error is of any other type, the server will return a generic 500 error.
@@ -198,7 +205,7 @@ httpServer().setErrorHandler(async (err: Error, req: any, res: any) => {
 
 ## Nesting Routers
 
-There will be situations where we need to simplify your routers using prefix or having
+There will be situations where you need to simplify your routers using prefix or having
 middlewares that are applied to subset of routes. The simple solution is to create a new
 router and use addRouter to add it to main router.
 
@@ -231,7 +238,7 @@ router().addRouter("", authnedRouter); // prefix can be empty string
 ### Handling null/undefined in response
 
 When returning a json response, `undefined` is not considered a valid value.
-As a work around, all values of `undefined` will be converted to `null` during
+As a workaround, all values of `undefined` will be converted to `null` during
 response.
 
 ## Route Checks

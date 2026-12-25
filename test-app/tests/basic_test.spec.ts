@@ -5,10 +5,10 @@ import supertest from 'supertest';
 import { describe, expect, test } from 'vitest';
 
 describe('basic tests', () => {
-  test('funcational controller', async () => {
+  test('functional controller', async () => {
     const server = httpServer();
 
-    const s = supertest(server.getHttpHanlder());
+    const s = supertest(server.getHttpHandler());
 
     const r = await s.get('/api/v1/meow');
     expect(r.status).toBe(200);
@@ -18,7 +18,7 @@ describe('basic tests', () => {
   test('class controller', async () => {
     const server = httpServer();
 
-    const s = supertest(server.getHttpHanlder());
+    const s = supertest(server.getHttpHandler());
 
     const r = await s.get('/api/v1/hello');
     expect(r.status).toBe(200);

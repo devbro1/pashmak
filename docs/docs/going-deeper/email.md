@@ -72,7 +72,7 @@ Pashmak comes with built-in support for the following email providers:
 
 ## Creating a custom provider
 
-Let's say you want to create a custom provider for your email service. You can do so by creating a class that implements the MailProvider interface.
+Let's say you want to create a custom provider for your email service. You can do so by creating a class that implements the MailerProvider interface.
 then register the provider with `MailerProviderFactory` then reference it in your config:
 
 ```ts

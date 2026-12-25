@@ -14,7 +14,7 @@ To create new migration file run this command:
 npm run pdev generate migration new_migration_filename
 ```
 
-This will create a new migraiton file `src/database/migrations/DATE_MICROTIME_new_migration_filename.ts`
+This will create a new migration file `src/database/migrations/DATE_MICROTIME_new_migration_filename.ts`
 
 ## What are Migrations?
 
