@@ -9,7 +9,7 @@ Inspired by laravel and Rails, Pashmak is a typescript focused, ESM first framew
 
 Pashmak is designed with developer experience, rapid development and delivery in mind. It aims to provide a clean and intuitive approach so developers can focus on writing business logic rather than dealing with boilerplate code.
 
-for documentation please check [documentations](https://devbro1.github.io/pashmak/)
+for documentation please check the [documentation](https://devbro1.github.io/pashmak/)
 
 ## Quick start
 

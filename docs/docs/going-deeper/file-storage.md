@@ -4,7 +4,7 @@ sidebar_position: 4
 
 # File Storage
 
-Pashmak uses `neko-storage` module to manage files. This is a unified file storage library that supports multiple storage providers while providing a simple intermeow interface to manage files.
+Pashmak uses `neko-storage` module to manage files. This is a unified file storage library that supports multiple storage providers while providing a simple interface to manage files.
 
 ## Configuration
 
@@ -58,7 +58,7 @@ await storage("qa_s3").getString("testfile.txt"); // uses qa_s3 storage (AWS-S3)
 
 ### metadata(path)
 
-sometime you need details of the file
+sometimes you need details of the file
 
 ```ts
 await storage().metadata("test.jpg");
@@ -94,7 +94,7 @@ await storage().getStream("test.jpg"); // stream
 
 - `local`: Store files on local file system.
 - `s3`: Store files on AWS S3.
-- `gcs`: Store files on Google Cloud Storage.
+- `gcp`: Store files on Google Cloud Storage.
 - `azure`: Store files on Azure Blob Storage.
 - `ftp`: Store files on FTP and FTPS servers.
 - `sftp`: Store files on SFTP servers.

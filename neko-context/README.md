@@ -33,7 +33,7 @@ npm install @devbro/neko-context
 - **Async Context Isolation**: Each async operation gets its own isolated context
 - **Type Safety**: Full TypeScript support with generic types
 - **Zero Dependencies**: Built on Node.js AsyncLocalStorage
-- **Safe Mode**: `ctxsafe()` for optional context access
+- **Safe Mode**: `ctxSafe()` for optional context access
 - **Nested Contexts**: Support for nested context providers
 - **Performance**: Minimal overhead with native async tracking
 - **Request Tracking**: Perfect for HTTP request isolation
@@ -143,17 +143,17 @@ ctx().clear(); // Clear all values
 
 ### Safe Context Access
 
-Use `ctxsafe()` when you're unsure if context is available:
+Use `ctxSafe()` when you're unsure if context is available:
 
 ```typescript
-import { ctx, ctxsafe, context_provider } from '@devbro/neko-context';
+import { ctx, ctxSafe, context_provider } from '@devbro/neko-context';
 
 function someFunction() {
   // Using ctx() outside provider throws an error
   // const value = ctx().get('key'); // ❌ Throws error
 
-  // Using ctxsafe() returns undefined if no context
-  const safeValue = ctxsafe()?.get('key'); // ✅ Returns undefined
+  // Using ctxSafe() returns undefined if no context
+  const safeValue = ctxSafe()?.get('key'); // ✅ Returns undefined
 
   if (safeValue) {
     console.log('Context available:', safeValue);
@@ -237,12 +237,12 @@ Remove all values from the context.
 ctx().clear();
 ```
 
-### `ctxsafe()`
+### `ctxSafe()`
 
 Returns the current context or `undefined` if no context is available. Safe to call outside a context provider.
 
 ```typescript
-const context = ctxsafe();
+const context = ctxSafe();
 
 if (context) {
   context.set('key', 'value');
@@ -747,12 +747,12 @@ function goodFunction() {
 }
 ```
 
-### 2. Use ctxsafe() for Optional Access
+### 2. Use ctxSafe() for Optional Access
 
 ```typescript
-// ✅ Good: Use ctxsafe() when context may not exist
+// ✅ Good: Use ctxSafe() when context may not exist
 function utilityFunction() {
-  const requestId = ctxsafe()?.get('requestId');
+  const requestId = ctxSafe()?.get('requestId');
 
   if (requestId) {
     console.log(`[${requestId}] Processing...`);
@@ -942,19 +942,19 @@ const value = ctx().get('value'); // Error!
 
 **A**: No, this is a Node.js library built on AsyncLocalStorage, which is not available in browsers. For browser context management, use React Context or similar libraries.
 
-### Q: What's the difference between `ctx()` and `ctxsafe()`?
+### Q: What's the difference between `ctx()` and `ctxSafe()`?
 
 **A**:
 
 - `ctx()`: Throws an error if called outside a context provider. Use when context is required.
-- `ctxsafe()`: Returns `undefined` if no context is available. Use when context is optional.
+- `ctxSafe()`: Returns `undefined` if no context is available. Use when context is optional.
 
 ```typescript
 // ctx() - strict mode
 const value = ctx().get('key'); // Throws if no context
 
-// ctxsafe() - safe mode
-const value = ctxsafe()?.get('key'); // Returns undefined if no context
+// ctxSafe() - safe mode
+const value = ctxSafe()?.get('key'); // Returns undefined if no context
 ```
 
 ### Q: Why do I need to use `context_provider.run()`?

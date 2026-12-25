@@ -52,7 +52,7 @@ await cache().delete("my_key");
 ### put
 
 to store a value in cache. value must be a primitive type or a simple JSON type.
-A simple JSON type is a type where all keys are string, and all values are either primitive values or simple Json. make sure your json does not have recurive or resource/buffer/stream types.
+A simple JSON type is a type where all keys are string, and all values are either primitive values or simple Json. make sure your json does not have recursive or resource/buffer/stream types.
 
 ```ts
 import { JSONObject, JSONValue } from "@devbro/pashmak/helpers";
@@ -72,7 +72,7 @@ await cache().put("my_key");
 ### get
 
 to get a value from inside cache. If key exists, value will be returned.
-if cache does not exists or expired, you will get `undefined`.
+if cache does not exist or has expired, you will get `undefined`.
 
 ```ts
 await cache().get("my_key");
@@ -192,11 +192,11 @@ export default {
 };
 ```
 
-for more advance options please check RedisClientOptions
+for more advanced options please check RedisClientOptions
 
 ### memcache
 
-The Memcache cache provider uses Memcached as the caching backend. Memcached is a high-performance, distributed memory caching system ideal for speeding up systems with distributed memory caching(cache is done in RAM not harddrive).
+The Memcache cache provider uses Memcached as the caching backend. Memcached is a high-performance, distributed memory caching system ideal for speeding up systems with distributed memory caching(cache is done in RAM not hard drive).
 
 ```ts
 // app/config/cache.ts
@@ -269,12 +269,12 @@ export default {
 
 #### How It Works
 
-It will simultanously write and delete from all provided caches.
+It will simultaneously write and delete from all provided caches.
 It will read from each cache in the given order and return on the first found value.
 
-#### Usage Use cases
+#### Use cases
 
-Most common use case is to use with Launch Darkly, were we get values from LD and then allow values to be shared among different instances. Second use case is to provide a local memory layer to provide fewer server connections and faster performance. third but not last use case is to provide a way where cache server can be unstable but we want to have a fall back.
+Most common use case is to use with Launch Darkly, where we get values from LD and then allow values to be shared among different instances. Second use case is to provide a local memory layer to provide fewer server connections and faster performance. third but not last use case is to provide a way where cache server can be unstable but we want to have a fallback.
 
 ````
 

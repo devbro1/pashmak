@@ -92,7 +92,7 @@ declare module "@devbro/neko-config" {
 }
 ```
 
-If you want to disble type safety, just remove `interface ConfigKeys extends DotPathRecord<typeof project_configs> {}` . This will make key value to be `string` and return type to be `any`.
+If you want to disable type safety, just remove `interface ConfigKeys extends DotPathRecord<typeof project_configs> {}` . This will make key value to be `string` and return type to be `any`.
 
 ### Database Provider Configurations
 
@@ -185,9 +185,9 @@ When config is locked:
 
 You can inspect and control lock state when needed (for example in tests):
 
-## Enforce values for config to exists
+## Enforce values for config to exist
 
-some configs are essential and you want to stop the process without them. If these values need to come from envar, you can do this:
+some configs are essential and you want to stop the process without them. If these values need to come from env vars, you can do this:
 
 ```ts
 import { getEnv } from "@devbro/pashmak/helper";

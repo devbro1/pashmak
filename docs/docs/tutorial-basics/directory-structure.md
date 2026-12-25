@@ -19,9 +19,9 @@ sidebar_position: 3
   - `src/database/migrations`: files that will control schema changes
 - `src/routes.ts`: all http routes of the server
 - `src/helpers/*`: general helper functions, utilities, and support classes
-- `src/index.ts`: main entry point of the application. It will load initialize.ts and run start clipanion.
+- `src/index.ts`: main entry point of the application. It will load initialize.ts and start clipanion.
 - `src/initialize.ts`: most important file, it loads all files for the framework to use. also used by test classes to initialize the application before running tests.
 - `src/middlewares.ts`: your middlewares
-- `src/schedulers.ts`: cron jobs
+- `src/schedules.ts`: cron jobs
 - `.env`: environment variables file
 - `tests/**`: all test files

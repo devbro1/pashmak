@@ -11,7 +11,7 @@ export type ColumnPropertiesType = {
     | 'text'
     | 'date'
     | 'timestamp'
-    | 'timestampz'
+    | 'timestamptz'
     | 'serial'
     | 'json'
     | 'jsonb'

@@ -85,6 +85,14 @@ describe('raw queries', () => {
     expect(job2.id).not.toBeUndefined();
   });
 
+  test('findOrFail returns the model, or throws when it does not exist', async () => {
+    BaseModel.setConnection(() => conn);
+    const job = await Job.findOrFail<typeof Job>(3);
+    expect(job.title).toBe('Administration Assistant');
+
+    await expect(Job.findOrFail(999999)).rejects.toThrow('Not found');
+  });
+
   test('time stamp testing', async () => {
     BaseModel.setConnection(() => conn);
     const res = await conn.runQuery({

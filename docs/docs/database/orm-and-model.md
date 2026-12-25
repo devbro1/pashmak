@@ -34,7 +34,7 @@ every attribute that comes from database must get a @Attribute() decorator. It w
 
 ## Primary Key
 
-every model will need a unique identified that you mark using `primaryKey:true`. If the value of your primary key is auto-calculated in the database during insert, then `incrementingPrimaryKey: true` will let model know to get the newly generated id after create.
+every model will need a unique identifier that you mark using `primaryKey:true`. If the value of your primary key is auto-calculated in the database during insert, then `incrementingPrimaryKey: true` will let model know to get the newly generated id after create.
 
 ## Default Value
 
@@ -52,7 +52,7 @@ public var2: string = "bad"; // ❌ if you do this, then new Model({var2: "new_v
 
 ## guarded
 
-if you want to mark a attribute as sensetive, you can use guarded to tell the model to not include it when we call toJson();
+if you want to mark an attribute as sensitive, you can use guarded to tell the model to not include it when we call toJson();
 
 ## toJson()
 
@@ -64,11 +64,11 @@ to save your data to database, if it is an object that was retrieved from databa
 
 ## delete()
 
-to delete the model from database. data still reside in the object.
+to delete the model from database. data still resides in the object.
 
 ## Model.create()
 
-to Quickly create a new object that is saved to database
+to quickly create a new object that is saved to database
 
 ```ts
 let comment = await Comment.create<Comment>({
@@ -79,7 +79,7 @@ let comment = await Comment.create<Comment>({
 
 ## table name
 
-table name is auto calculated as plural of the model name. so Country model will look rows from countries table.
+table name is auto calculated as plural of the model name. so Country model will look up rows from countries table.
 
 if you want to override the table name:
 
@@ -96,7 +96,7 @@ user.fill({ username: 'meowadmin' });
 let user = new User({ username: 'meowadmin' });
 ```
 
-only parameters marked with @attribute will be filled.
+only parameters marked with @Attribute will be filled.
 
 ## Generally Available methods
 
@@ -129,10 +129,10 @@ same as `find()` but will throw an error on failure
 
 ### findOne()
 
-it will return the first object that matches the search matches you provide.
+it will return the first object that matches the search parameters you provide.
 
 ```ts
-await USer.findOne({ username: "meowadmin" });
+await User.findOne({ username: "meowadmin" });
 ```
 
 note: the search parameters need to be exact match. they also can be anything defined in database but not in your model.
@@ -147,7 +147,7 @@ await User.getQuery();
 
 ### fill()
 
-to mass field parameters in a object
+to mass fill parameters in an object
 
 ```ts
 user.fill({ email: "meow@devbro.com" });
@@ -267,7 +267,7 @@ class Animal extends BaseModel {
   @Attribute()
   declare created_at: Date;
 
-  @attribute()
+  @Attribute()
   declare updated_at: Date;
 }
 ```
@@ -275,11 +275,11 @@ class Animal extends BaseModel {
 - hasTimestamps: controls if class has time stamp fields or not. you can set to false if your model does not have these fields.
 - timestampFormat: the format timestamp needs to be converted to in string before inserting to database.
 - createdAtFieldName: the field name that will contain created_at date
-- updatedAtFeildName: the field name that contains updated_at date
+- updatedAtFieldName: the field name that contains updated_at date
 
-these values are calculated automatically during save(). if save() is successfull created_at and updated_at will be adjust in the model.
+these values are calculated automatically during save(). if save() is successful created_at and updated_at will be adjusted in the model.
 
-if you want to run save() without update timestamps then:
+if you want to run save() without updating timestamps then:
 
 ```ts
 await cat.save({ updateTimestamps: false });
@@ -298,10 +298,10 @@ graph LR
   Model -->|getter| Controller
 ```
 
-you can define casters and mutators for an attributes
+you can define casters and mutators for an attribute
 
 ```ts
-@attributes({
+@Attribute({
   caster: (val: Date) => val.toISOString(),
   mutator: (val: string) => parseStringToDate(val),
 })
@@ -355,7 +355,7 @@ let countries = await (await Country2.getQuery()).get();
 ```
 
 One advantage of GlobalScope is you can use one for multiple models.
-Main use case for globalScope is use with Authorization logic where you can limit
+Main use case for globalScope is for use with Authorization logic where you can limit
 access to records before they are loaded from database.
 
 ### Local Scope

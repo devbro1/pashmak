@@ -63,7 +63,7 @@ export abstract class SchemaGrammar {
       return 'add column ' + this.compileColumn(v);
     });
 
-    const drop_columns = blueprint.drop_coumns.map((v: string) => {
+    const drop_columns = blueprint.dropColumns.map((v: string) => {
       return 'drop column ' + v;
     });
 
@@ -111,7 +111,7 @@ export abstract class SchemaGrammar {
       rc.push('text');
     } else if (column.properties.type === 'timestamp') {
       rc.push('timestamp');
-    } else if (column.properties.type === 'timestampz') {
+    } else if (column.properties.type === 'timestamptz') {
       rc.push('timestamp with time zone');
     } else if (column.properties.type === 'serial') {
       rc.push('serial');

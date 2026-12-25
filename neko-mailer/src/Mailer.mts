@@ -1,6 +1,6 @@
 import type { Mailable } from 'Mailable.mjs';
 import type { MailerProvider } from 'MailerProvider.mjs';
-import { type EventEmittor, EventManager } from '@devbro/neko-helper';
+import { type EventEmitter, EventManager } from '@devbro/neko-helper';
 
 /** Available mailer events */
 export const MailerEvents = ['sent', 'failed'];
@@ -12,7 +12,7 @@ export type MailerEvent = (typeof MailerEvents)[number];
  * Provides a unified interface for sending emails through various providers
  * with event notifications for sent and failed emails.
  */
-export class Mailer implements EventEmittor<['sent', 'failed']> {
+export class Mailer implements EventEmitter<['sent', 'failed']> {
   private eventManager = new EventManager<MailerEvent[]>();
 
   /**

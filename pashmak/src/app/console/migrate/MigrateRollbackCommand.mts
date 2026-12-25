@@ -11,7 +11,7 @@ export class MigrateRollbackCommand extends Command {
   static paths = [[`migrate`, 'rollback']];
 
   steps = Option.String(`--steps`, '1', {
-    description: `how many migrations to rollback`,
+    description: `how many migrations to roll back`,
     validator: t.isNumber(),
   });
 

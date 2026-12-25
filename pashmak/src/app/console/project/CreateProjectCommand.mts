@@ -395,7 +395,7 @@ export class CreateProjectCommand extends Command {
 
     let basePath = path.join(dirname, `./base_project`);
     if ((await this.folderExists(basePath)) === false) {
-      // we are running a compiled code that was bundled and the code is running from ./dist/bin/ folder.
+      // we are running compiled code that was bundled and the code is running from ./dist/bin/ folder.
       basePath = path.join(dirname, `../app/console/project/base_project`);
     }
 
